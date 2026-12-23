@@ -1,0 +1,251 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Community;
+use App\Models\CommunityMember;
+use App\Models\Connection;
+use App\Models\Event;
+use App\Models\EventRegistration;
+use App\Models\HubUser;
+use App\Models\LocationPresence;
+use App\Models\RegistrationApplication;
+use App\Models\UserJourneyItem;
+use App\Models\UserPreference;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class HubController extends Controller
+{
+    public function home(Request $request): Response
+    {
+        $user = $request->user();
+
+        return Inertia::render('Beranda', [
+            'upcomingEvents' => Event::where('status', 'published')
+                ->orderBy('starts_at')
+                ->limit(4)
+                ->get(),
+            'featuredCommunities' => Community::where('status', 'active')
+                ->limit(4)
+                ->get(),
+            'ecosystemApps' => [
+                ['code' => 'hub', 'name' => 'YOTA Hub', 'desc' => 'Profil & komunitas', 'url' => config('yota.apps.hub')],
+                ['code' => 'edu', 'name' => 'YOTA Edu', 'desc' => 'Kelas & sertifikat', 'url' => config('yota.apps.edu')],
+                ['code' => 'os', 'name' => 'YOTA OS', 'desc' => 'Proyek & lapangan', 'url' => config('yota.apps.os')],
+                ['code' => 'ruma', 'name' => 'YOTA RUMA', 'desc' => 'Pendampingan tani', 'url' => config('yota.apps.ruma')],
+            ],
+            'stats' => [
+                'activeEvents' => Event::where('status', 'published')->count(),
+                'communities' => Community::where('status', 'active')->count(),
+                'journeyCount' => $user ? UserJourneyItem::where('core_user_id', $user->core_user_id)->count() : 0,
+            ],
+            'latestApplication' => $user
+                ? RegistrationApplication::where('core_user_id', $user->core_user_id)->latest()->first()
+                : null,
+        ]);
+    }
+
+    public function activities(Request $request): Response
+    {
+        $user = $request->user();
+        $myRegistrations = $user
+            ? EventRegistration::where('core_user_id', $user->core_user_id)
+                ->get()
+                ->keyBy('event_id')
+            : collect();
+
+        $events = Event::where('status', 'published')
+            ->orderBy('starts_at')
+            ->get()
+            ->map(function (Event $event) use ($myRegistrations) {
+                $reg = $myRegistrations->get($event->id);
+
+                return [
+                    ...$event->toArray(),
+                    'my_status' => $reg?->status,
+                    'checked_in_at' => $reg?->checked_in_at,
+                ];
+            });
+
+        return Inertia::render('Kegiatan', [
+            'events' => $events,
+        ]);
+    }
+
+    public function communities(Request $request): Response
+    {
+        $user = $request->user();
+        $myMemberships = $user
+            ? CommunityMember::where('core_user_id', $user->core_user_id)
+                ->get()
+                ->keyBy('community_id')
+            : collect();
+
+        $memberCounts = CommunityMember::where('status', 'active')
+            ->selectRaw('community_id, count(*) as total')
+            ->groupBy('community_id')
+            ->pluck('total', 'community_id');
+
+        $communities = Community::where('status', 'active')
+            ->orderBy('pillar')
+            ->get()
+            ->map(function (Community $comm) use ($myMemberships, $memberCounts) {
+                $member = $myMemberships->get($comm->id);
+
+                return [
+                    ...$comm->toArray(),
+                    'my_status' => $member?->status,
+                    'member_count' => (int) ($memberCounts[$comm->id] ?? 0),
+                ];
+            });
+
+        return Inertia::render('Komunitas', [
+            'communities' => $communities,
+        ]);
+    }
+
+    public function discover(Request $request): Response
+    {
+        $user = $request->user();
+        $preference = $user
+            ? UserPreference::firstOrCreate(['core_user_id' => $user->core_user_id])
+            : null;
+
+        $nearbyPeers = [];
+        $connections = [];
+
+        if ($user) {
+            $blockedIds = Connection::where('status', 'blocked')
+                ->where(function ($q) use ($user) {
+                    $q->where('requester_core_user_id', $user->core_user_id)
+                        ->orWhere('addressee_core_user_id', $user->core_user_id);
+                })
+                ->get()
+                ->flatMap(fn (Connection $c) => [$c->requester_core_user_id, $c->addressee_core_user_id])
+                ->reject(fn (string $id) => $id === $user->core_user_id)
+                ->values()
+                ->all();
+
+            if ($preference?->nearby_visible) {
+                $nearbyPeers = HubUser::query()
+                    ->where('core_user_id', '!=', $user->core_user_id)
+                    ->whereNotIn('core_user_id', $blockedIds)
+                    ->whereHas('preference', fn ($q) => $q->where('nearby_visible', true))
+                    ->limit(10)
+                    ->get(['id', 'core_user_id', 'yota_id', 'full_name', 'region', 'interests', 'membership_summary'])
+                    ->map(fn (HubUser $peer) => [
+                        'core_user_id' => $peer->core_user_id,
+                        'full_name' => $peer->full_name,
+                        'region' => $peer->region ?? 'Sekitar Anda',
+                        'interests' => $peer->interests ?? [],
+                        'badges' => $peer->membership_summary ?? ['Anggota YOTA'],
+                        'approx_distance' => 'sekitar 2 km',
+                    ]);
+            }
+
+            $rawConnections = Connection::where('status', '!=', 'blocked')
+                ->where(function ($q) use ($user) {
+                    $q->where('requester_core_user_id', $user->core_user_id)
+                        ->orWhere('addressee_core_user_id', $user->core_user_id);
+                })
+                ->latest()
+                ->get();
+
+            $peerIds = $rawConnections
+                ->map(fn (Connection $c) => $c->requester_core_user_id === $user->core_user_id
+                    ? $c->addressee_core_user_id
+                    : $c->requester_core_user_id)
+                ->unique()
+                ->values();
+
+            $peersById = HubUser::whereIn('core_user_id', $peerIds)->get()->keyBy('core_user_id');
+
+            $connections = $rawConnections->map(function (Connection $c) use ($user, $peersById) {
+                $isIncoming = $c->addressee_core_user_id === $user->core_user_id;
+                $otherId = $isIncoming ? $c->requester_core_user_id : $c->addressee_core_user_id;
+                $other = $peersById->get($otherId);
+
+                return [
+                    'id' => $c->id,
+                    'status' => $c->status,
+                    'source' => $c->source,
+                    'is_incoming' => $isIncoming,
+                    'peer_name' => $other?->full_name ?? 'Pengguna YOTA',
+                    'peer_yota_id' => $other?->yota_id ?? '',
+                ];
+            });
+        }
+
+        return Inertia::render('Temukan', [
+            'nearbyVisible' => (bool) ($preference?->nearby_visible ?? false),
+            'nearbyPeers' => $nearbyPeers,
+            'connections' => $connections,
+        ]);
+    }
+
+    public function toggleNearbyVisibility(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user !== null, 401);
+
+        $validated = $request->validate([
+            'visible' => ['required', 'boolean'],
+            'lat' => ['nullable', 'numeric', 'between:-90,90'],
+            'lng' => ['nullable', 'numeric', 'between:-180,180'],
+        ]);
+
+        UserPreference::updateOrCreate(
+            ['core_user_id' => $user->core_user_id],
+            ['nearby_visible' => $validated['visible']]
+        );
+
+        if ($validated['visible'] && isset($validated['lat'], $validated['lng'])) {
+            LocationPresence::updateOrCreate(
+                ['core_user_id' => $user->core_user_id],
+                [
+                    'coarse_lat' => round((float) $validated['lat'], 3),
+                    'coarse_lng' => round((float) $validated['lng'], 3),
+                    'expires_at' => now()->addHours(2),
+                ]
+            );
+        } elseif (! $validated['visible']) {
+            LocationPresence::where('core_user_id', $user->core_user_id)->delete();
+        }
+
+        return back();
+    }
+
+    public function messages(): Response
+    {
+        return Inertia::render('Pesan', [
+            'channels' => [
+                ['id' => 'dm', 'label' => 'Pesan Pribadi', 'unread' => 1],
+                ['id' => 'community', 'label' => 'Grup Komunitas', 'unread' => 2],
+                ['id' => 'event', 'label' => 'Chat Kegiatan', 'unread' => 0],
+                ['id' => 'project', 'label' => 'Ruang Proyek (OS)', 'unread' => 0],
+            ],
+        ]);
+    }
+
+    public function profile(Request $request): Response
+    {
+        $user = $request->user();
+
+        return Inertia::render('Profil', [
+            'journey' => $user
+                ? UserJourneyItem::where('core_user_id', $user->core_user_id)
+                    ->orderByDesc('occurred_at')
+                    ->get()
+                : [],
+            'preference' => $user
+                ? UserPreference::firstOrCreate(['core_user_id' => $user->core_user_id])
+                : null,
+            'applications' => $user
+                ? RegistrationApplication::where('core_user_id', $user->core_user_id)->latest()->get()
+                : [],
+        ]);
+    }
+}

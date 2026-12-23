@@ -1,0 +1,219 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Models\HubUser;
+use App\Models\UserPreference;
+use App\Services\YotaCoreClient;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+
+class KeycloakBffController extends Controller
+{
+    public function redirect(Request $request): RedirectResponse
+    {
+        $state = Str::random(40);
+        $nonce = Str::random(40);
+        $codeVerifier = Str::random(64);
+        $codeChallenge = rtrim(strtr(base64_encode(hash('sha256', $codeVerifier, true)), '+/', '-_'), '=');
+
+        $request->session()->put([
+            'oidc_state' => $state,
+            'oidc_nonce' => $nonce,
+            'oidc_code_verifier' => $codeVerifier,
+        ]);
+
+        $kc = config('yota.keycloak');
+        $params = [
+            'client_id' => $kc['client_id'],
+            'redirect_uri' => $kc['redirect_uri'],
+            'response_type' => 'code',
+            'scope' => 'openid profile email',
+            'state' => $state,
+            'nonce' => $nonce,
+            'code_challenge' => $codeChallenge,
+            'code_challenge_method' => 'S256',
+        ];
+
+        if (! empty($kc['idp_hint'])) {
+            $params['kc_idp_hint'] = $kc['idp_hint'];
+        }
+
+        $authUrl = sprintf(
+            '%s/realms/%s/protocol/openid-connect/auth?%s',
+            $kc['base_url'],
+            $kc['realm'],
+            http_build_query($params)
+        );
+
+        return redirect()->away($authUrl);
+    }
+
+    public function callback(Request $request, YotaCoreClient $coreClient): RedirectResponse
+    {
+        $expectedState = $request->session()->pull('oidc_state');
+        $expectedNonce = $request->session()->pull('oidc_nonce');
+        $codeVerifier = $request->session()->pull('oidc_code_verifier');
+
+        abort_if(! $expectedState || $request->query('state') !== $expectedState, 403, 'Invalid OIDC state.');
+        abort_if(! $request->filled('code'), 400, 'Missing authorization code.');
+
+        $kc = config('yota.keycloak');
+        $tokenResponse = Http::asForm()->timeout(10)->post(
+            sprintf('%s/realms/%s/protocol/openid-connect/token', $kc['base_url'], $kc['realm']),
+            [
+                'grant_type' => 'authorization_code',
+                'client_id' => $kc['client_id'],
+                'client_secret' => $kc['client_secret'],
+                'redirect_uri' => $kc['redirect_uri'],
+                'code' => $request->query('code'),
+                'code_verifier' => $codeVerifier,
+            ]
+        );
+
+        abort_unless($tokenResponse->successful(), 401, 'Unable to exchange OIDC authorization code.');
+
+        $tokens = $tokenResponse->json();
+        $accessToken = (string) ($tokens['access_token'] ?? '');
+        $idToken = (string) ($tokens['id_token'] ?? '');
+        $idClaims = $this->decodeJwtPayload($idToken);
+
+        if ($expectedNonce && isset($idClaims['nonce']) && $idClaims['nonce'] !== $expectedNonce) {
+            abort(403, 'Invalid OIDC nonce.');
+        }
+
+        $userInfoResponse = Http::withToken($accessToken)->timeout(5)->get(
+            sprintf('%s/realms/%s/protocol/openid-connect/userinfo', $kc['base_url'], $kc['realm'])
+        );
+
+        abort_unless($userInfoResponse->successful(), 401, 'Unable to fetch user profile from Identity Provider.');
+
+        $info = $userInfoResponse->json();
+        $coreUser = $coreClient->syncUser($accessToken, [
+            'keycloak_sub' => (string) $info['sub'],
+            'full_name' => (string) ($info['name'] ?? $info['preferred_username'] ?? $info['email']),
+            'email' => (string) $info['email'],
+            'email_verified' => (bool) ($info['email_verified'] ?? false),
+        ]);
+
+        $coreUserId = (string) ($coreUser['id'] ?? Str::uuid());
+        $yotaId = (string) ($coreUser['yota_id'] ?? 'YT-PENDING');
+
+        $hubUser = HubUser::updateOrCreate(
+            ['core_user_id' => $coreUserId],
+            [
+                'yota_id' => $yotaId,
+                'full_name' => (string) ($coreUser['full_name'] ?? $info['name'] ?? $info['email']),
+                'email' => (string) ($coreUser['email'] ?? $info['email']),
+                'account_status' => (string) ($coreUser['account_status'] ?? 'active'),
+                'qr_token' => HubUser::where('core_user_id', $coreUserId)->value('qr_token') ?? 'yota_qr_'.Str::random(32),
+            ]
+        );
+
+        UserPreference::firstOrCreate(['core_user_id' => $hubUser->core_user_id]);
+
+        Auth::login($hubUser, remember: true);
+        $request->session()->regenerate();
+
+        // Store sensitive tokens encrypted server-side only (never sent to browser JS)
+        $request->session()->put([
+            'oidc_sub' => (string) $info['sub'],
+            'oidc_sid' => (string) ($idClaims['sid'] ?? ''),
+            'oidc_id_token_enc' => $idToken !== '' ? Crypt::encryptString($idToken) : null,
+            'oidc_access_token_enc' => $accessToken !== '' ? Crypt::encryptString($accessToken) : null,
+        ]);
+
+        return redirect()->route('hub.home');
+    }
+
+    public function backchannelLogout(Request $request): Response
+    {
+        $logoutToken = (string) $request->input('logout_token', '');
+        abort_if($logoutToken === '', 400, 'Missing logout_token.');
+
+        $claims = $this->decodeJwtPayload($logoutToken);
+        $events = $claims['events'] ?? [];
+
+        abort_if(isset($claims['nonce']), 400, 'Logout token must not contain nonce.');
+        abort_unless(
+            is_array($events) && array_key_exists('http://schemas.openid.net/event/backchannel-logout', $events),
+            400,
+            'Invalid backchannel logout event.'
+        );
+
+        $expectedIssuer = sprintf('%s/realms/%s', config('yota.keycloak.base_url'), config('yota.keycloak.realm'));
+        abort_unless(($claims['iss'] ?? null) === $expectedIssuer, 400, 'Invalid issuer.');
+
+        if (! empty($claims['sid'])) {
+            Cache::put("oidc_revoked_sid:{$claims['sid']}", true, now()->addHours(12));
+        }
+
+        if (! empty($claims['sub'])) {
+            Cache::put("oidc_revoked_sub:{$claims['sub']}", true, now()->addHours(12));
+        }
+
+        return response()->noContent();
+    }
+
+    public function logout(Request $request): RedirectResponse
+    {
+        $encIdToken = $request->session()->get('oidc_id_token_enc');
+        $idToken = $encIdToken ? Crypt::decryptString($encIdToken) : null;
+
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        if ($idToken) {
+            $kc = config('yota.keycloak');
+            $logoutUrl = sprintf(
+                '%s/realms/%s/protocol/openid-connect/logout?%s',
+                $kc['base_url'],
+                $kc['realm'],
+                http_build_query([
+                    'id_token_hint' => $idToken,
+                    'post_logout_redirect_uri' => url('/'),
+                ])
+            );
+
+            return redirect()->away($logoutUrl);
+        }
+
+        return redirect()->route('hub.home');
+    }
+
+    public function demoLogin(Request $request): RedirectResponse
+    {
+        abort_unless(app()->environment(['local', 'testing']), 404);
+
+        $user = HubUser::first();
+        abort_unless($user !== null, 404, 'Run YotaHubDemoSeeder first.');
+
+        Auth::login($user, remember: true);
+        $request->session()->regenerate();
+
+        return redirect()->route('hub.home');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function decodeJwtPayload(string $jwt): array
+    {
+        $parts = explode('.', $jwt);
+        if (count($parts) !== 3) {
+            return [];
+        }
+
+        $decoded = base64_decode(strtr($parts[1], '-_', '+/'), true);
+
+        return is_string($decoded) ? (json_decode($decoded, true) ?? []) : [];
+    }
+}

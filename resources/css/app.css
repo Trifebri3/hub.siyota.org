@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+@theme {
+    --color-yota-green: #144D29;
+    --color-yota-green-hover: #0F3B1F;
+    --color-yota-surface: #F2F5F0;
+    --font-sans: "Inter", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+}
