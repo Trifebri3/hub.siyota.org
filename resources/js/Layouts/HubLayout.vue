@@ -35,7 +35,80 @@ const signOut = () => router.post('/auth/logout');
 </script>
 
 <template>
-    <div class="min-h-screen bg-[#F4F6F3] text-slate-900 pb-20 md:pb-0 md:flex font-sans">
+    <!-- PUBLIC / GUEST SHELL (No Internal Sidebar) -->
+    <div v-if="!user" class="min-h-screen bg-[#F4F6F3] text-slate-900 flex flex-col font-sans">
+        <header class="sticky top-0 z-30 bg-[#0D381E] text-white border-b border-white/10 shadow-sm">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+                <Link href="/" class="flex items-center gap-2.5 shrink-0">
+                    <img
+                        src="/logo.png"
+                        alt="Yota Adiwidya Center"
+                        class="h-8 sm:h-9 w-auto max-w-[115px] object-contain brightness-0 invert"
+                    />
+                    <span class="h-6 w-px bg-white/25" />
+                    <div>
+                        <p class="font-extrabold tracking-wider text-sm sm:text-base leading-none text-white">HUB</p>
+                        <p class="text-[10px] text-emerald-200/85 mt-0.5">Community Platform</p>
+                    </div>
+                </Link>
+
+                <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-emerald-100/85">
+                    <Link href="/" :class="isActive('/') ? 'text-white font-semibold' : 'hover:text-white transition'">Beranda</Link>
+                    <Link href="/kegiatan" :class="isActive('/kegiatan') ? 'text-white font-semibold' : 'hover:text-white transition'">Kegiatan Terbuka</Link>
+                    <Link href="/komunitas" :class="isActive('/komunitas') ? 'text-white font-semibold' : 'hover:text-white transition'">Komunitas</Link>
+                    <a href="https://edu.siyota.org" class="hover:text-white transition">YOTA EDU</a>
+                    <a href="https://siyota.org" class="hover:text-white transition">siyota.org</a>
+                </nav>
+
+                <div class="flex items-center gap-2">
+                    <button
+                        v-if="demoAuthEnabled"
+                        @click="demoSignIn"
+                        class="hidden sm:inline-flex px-3 py-2 rounded-xl border border-white/20 text-emerald-100 text-xs font-semibold hover:bg-white/10 transition"
+                    >
+                        Demo Lokal
+                    </button>
+                    <a
+                        href="/auth/login"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-[#0D381E] text-xs sm:text-sm font-bold hover:bg-emerald-50 transition shadow-sm"
+                    >
+                        <LogIn class="w-4 h-4" />
+                        <span>Masuk dengan Google</span>
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 px-4 py-6 sm:px-6 sm:py-8 max-w-6xl w-full mx-auto">
+            <div
+                v-if="page.props.flash?.success"
+                class="mb-5 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-[#144D29] font-medium"
+            >
+                {{ page.props.flash.success }}
+            </div>
+            <div
+                v-if="page.props.flash?.error"
+                class="mb-5 rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800 font-medium"
+            >
+                {{ page.props.flash.error }}
+            </div>
+            <slot />
+        </main>
+
+        <footer class="border-t border-slate-200 bg-white mt-10">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+                <p>© {{ new Date().getFullYear() }} Yayasan Yota Wujudkan Asa — YOTA Digital Ecosystem</p>
+                <div class="flex items-center gap-4">
+                    <a href="https://siyota.org" class="hover:text-[#144D29]">siyota.org</a>
+                    <a href="https://edu.siyota.org" class="hover:text-[#144D29]">edu.siyota.org</a>
+                    <a href="https://os.siyota.org" class="hover:text-[#144D29]">os.siyota.org</a>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- AUTHENTICATED MEMBER WORKSPACE (With 6-Menu Deep Green Sidebar) -->
+    <div v-else class="min-h-screen bg-[#F4F6F3] text-slate-900 pb-20 md:pb-0 md:flex font-sans">
         <!-- Deep Forest Green Desktop Sidebar (Consistent with YOTA EDU) -->
         <aside class="hidden md:flex md:w-[252px] md:flex-col md:fixed md:inset-y-0 bg-[#0D381E] text-white overflow-hidden select-none">
             <svg viewBox="0 0 220 260" class="pointer-events-none absolute -bottom-6 -left-6 w-52 h-60 text-[#1D5E36]/45" fill="currentColor">
