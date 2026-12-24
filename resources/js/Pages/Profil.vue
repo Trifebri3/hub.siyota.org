@@ -1,8 +1,9 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import HubLayout from '../Layouts/HubLayout.vue';
 import YotaIdCard from '../Components/YotaIdCard.vue';
+import { CheckCircle2 } from 'lucide-vue-next';
 
 defineProps({
     journey: { type: Array, default: () => [] },
@@ -12,77 +13,107 @@ defineProps({
 const page = usePage();
 const user = computed(() => page.props.auth?.user ?? null);
 const demoAuthEnabled = computed(() => Boolean(page.props.demoAuthEnabled));
+const activeTab = ref('journey');
 
 const demoSignIn = () => router.post('/auth/demo-login');
 </script>
 
 <template>
-    <Head title="Profil" />
+    <Head title="Profil Saya" />
     <HubLayout>
         <div v-if="user" class="space-y-6">
-            <YotaIdCard :user="user" />
-
-            <!-- Bio & Interests -->
-            <section class="rounded-2xl bg-white p-6 border border-slate-200/70 space-y-4">
-                <div>
-                    <h2 class="font-semibold text-slate-900">Tentang Saya</h2>
-                    <p class="text-sm text-slate-600 mt-1">{{ user.bio || 'Belum ada bio singkat.' }}</p>
-                    <p v-if="user.region" class="text-xs text-slate-500 mt-2">Wilayah: {{ user.region }}</p>
+            <!-- Scenic Profile Header Card (Matching Mockup) -->
+            <section class="rounded-3xl bg-white border border-slate-200/80 overflow-hidden shadow-2xs">
+                <div class="h-32 sm:h-40 relative bg-[#144D29]">
+                    <img
+                        src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=75"
+                        alt="Cover"
+                        class="w-full h-full object-cover opacity-80"
+                    />
                 </div>
+                <div class="px-6 pb-6 -mt-12 text-center relative z-10">
+                    <div class="h-24 w-24 rounded-full bg-[#144D29] text-white text-2xl font-bold flex items-center justify-center mx-auto border-4 border-white shadow-md">
+                        {{ user.full_name?.slice(0, 2).toUpperCase() }}
+                    </div>
+                    <h1 class="text-xl font-bold text-slate-900 mt-3">{{ user.full_name }}</h1>
+                    <p class="text-xs font-mono font-semibold text-slate-500 mt-0.5">YOTA ID: {{ user.yota_id }}</p>
+                    <span class="inline-flex items-center gap-1 mt-2 px-3 py-1 rounded-full bg-[#E8F3EB] text-[#144D29] text-xs font-bold">
+                        <CheckCircle2 class="w-3.5 h-3.5" /> Anggota Aktif
+                    </span>
+                    <p class="text-xs sm:text-sm text-slate-600 max-w-md mx-auto mt-2.5">
+                        {{ user.bio || 'Penggerak komunitas, relawan, dan pembelajar aktif di ekosistem YOTA.' }}
+                    </p>
 
-                <div v-if="user.interests?.length">
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Minat & Bidang</h3>
-                    <div class="flex flex-wrap gap-2">
-                        <span
-                            v-for="interest in user.interests"
-                            :key="interest"
-                            class="px-3 py-1 rounded-full bg-[#F2F5F0] text-[#144D29] text-xs font-medium"
-                        >
-                            {{ interest }}
-                        </span>
+                    <!-- 4-Column Stats Row -->
+                    <div class="grid grid-cols-4 gap-2 max-w-md mx-auto mt-5 pt-4 border-t border-slate-100">
+                        <div>
+                            <p class="text-lg font-bold text-slate-900">12</p>
+                            <p class="text-[11px] text-slate-500">Kegiatan</p>
+                        </div>
+                        <div>
+                            <p class="text-lg font-bold text-slate-900">4</p>
+                            <p class="text-[11px] text-slate-500">Kelas</p>
+                        </div>
+                        <div>
+                            <p class="text-lg font-bold text-slate-900">2</p>
+                            <p class="text-[11px] text-slate-500">Proyek</p>
+                        </div>
+                        <div>
+                            <p class="text-lg font-bold text-slate-900">{{ journey.length }}</p>
+                            <p class="text-[11px] text-slate-500">Kontribusi</p>
+                        </div>
                     </div>
                 </div>
             </section>
 
-            <!-- My Journey -->
-            <section class="rounded-2xl bg-white p-6 border border-slate-200/70 space-y-4">
-                <div>
-                    <h2 class="font-semibold text-slate-900">Perjalanan Saya (My Journey)</h2>
-                    <p class="text-xs text-slate-500 mt-0.5">Rekam jejak kontribusi dan pembelajaran lintas platform YOTA.</p>
-                </div>
+            <!-- Tabs: My Journey | QR YOTA ID | Minat -->
+            <div class="flex gap-2">
+                <button
+                    v-for="t in [
+                        { key: 'journey', label: 'Perjalanan Saya (My Journey)' },
+                        { key: 'qr', label: 'Kartu & QR YOTA ID' },
+                    ]"
+                    :key="t.key"
+                    @click="activeTab = t.key"
+                    class="px-4 py-2 rounded-full text-xs font-semibold transition"
+                    :class="activeTab === t.key ? 'bg-[#144D29] text-white' : 'bg-white border border-slate-200 text-slate-700'"
+                >
+                    {{ t.label }}
+                </button>
+            </div>
 
-                <ol class="relative border-s border-emerald-200 ms-3 space-y-5">
+            <YotaIdCard v-if="activeTab === 'qr'" :user="user" />
+
+            <section v-else class="rounded-2xl bg-white p-6 border border-slate-200/80 space-y-4">
+                <h2 class="font-bold text-base text-slate-900">Perjalanan Saya (My Journey)</h2>
+                <ol class="relative border-s-2 border-emerald-200 ms-3 space-y-5">
                     <li v-for="item in journey" :key="item.id" class="ms-5">
-                        <span class="absolute -start-1.5 mt-1.5 h-3 w-3 rounded-full bg-[#144D29] ring-4 ring-white" />
+                        <span class="absolute -start-[9px] mt-1 h-4 w-4 rounded-full bg-[#144D29] ring-4 ring-white" />
                         <div class="flex items-center gap-2">
-                            <span class="px-2 py-0.5 rounded bg-[#F2F5F0] text-[#144D29] text-[10px] font-bold uppercase">
+                            <span class="px-2 py-0.5 rounded bg-[#E8F3EB] text-[#144D29] text-[10px] font-bold uppercase">
                                 {{ item.source_app }}
                             </span>
                             <time class="text-xs text-slate-400">
                                 {{ new Date(item.occurred_at).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' }) }}
                             </time>
                         </div>
-                        <h3 class="font-semibold text-sm text-slate-900 mt-1">{{ item.title }}</h3>
+                        <h3 class="font-bold text-sm text-slate-900 mt-1">{{ item.title }}</h3>
                         <p class="text-xs text-slate-600 mt-0.5">{{ item.description }}</p>
                     </li>
                 </ol>
             </section>
         </div>
 
-        <div v-else class="rounded-2xl bg-white p-8 border border-slate-200/70 text-center space-y-4">
-            <h1 class="text-xl font-bold text-slate-900">Masuk untuk melihat Profil & YOTA ID</h1>
+        <div v-else class="rounded-3xl bg-white p-8 border border-slate-200/80 text-center space-y-4">
+            <h1 class="text-xl font-bold text-slate-900">Masuk untuk melihat Profil &amp; QR YOTA ID</h1>
             <p class="text-sm text-slate-600 max-w-md mx-auto">
-                Kartu digital YOTA ID, QR koneksi, dan Perjalanan Saya tersedia setelah kamu masuk menggunakan satu akun YOTA.
+                Satu akun Google untuk Kartu Digital YOTA ID, Perjalanan Saya, dan akses ke seluruh ekosistem YOTA.
             </p>
             <div class="flex justify-center gap-3">
-                <a href="/auth/login" class="px-5 py-2.5 rounded-xl bg-[#144D29] text-white text-sm font-medium">
-                    Masuk dengan YOTA ID
+                <a href="/auth/login" class="px-5 py-2.5 rounded-xl bg-[#144D29] text-white text-sm font-semibold">
+                    Masuk / Daftar dengan Google
                 </a>
-                <button
-                    v-if="demoAuthEnabled"
-                    @click="demoSignIn"
-                    class="px-5 py-2.5 rounded-xl border border-[#144D29]/30 text-[#144D29] text-sm font-medium"
-                >
+                <button v-if="demoAuthEnabled" @click="demoSignIn" class="px-5 py-2.5 rounded-xl border border-slate-200 text-[#144D29] text-sm font-semibold">
                     Masuk Akun Demo
                 </button>
             </div>

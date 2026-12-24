@@ -4,8 +4,10 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import {
     Bell,
     CalendarDays,
+    ChevronRight,
     Compass,
     Home,
+    Leaf,
     LogIn,
     LogOut,
     MessageCircle,
@@ -28,66 +30,79 @@ const navItems = [
 ];
 
 const isActive = (href) => (href === '/' ? currentUrl.value === '/' : currentUrl.value.startsWith(href));
-
 const demoSignIn = () => router.post('/auth/demo-login');
 const signOut = () => router.post('/auth/logout');
 </script>
 
 <template>
-    <div class="min-h-screen bg-[#F2F5F0] text-slate-900 pb-20 md:pb-0 md:flex">
-        <!-- Desktop Sidebar (6 Main Menus) -->
-        <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-white border-r border-slate-200/80">
-            <div class="px-6 py-6 flex items-center gap-3">
-                <div class="h-10 w-10 rounded-xl bg-[#144D29] text-white font-bold flex items-center justify-center text-lg shadow-sm">
-                    Y
+    <div class="min-h-screen bg-[#F4F6F3] text-slate-900 pb-20 md:pb-0 md:flex font-sans">
+        <!-- Deep Forest Green Desktop Sidebar (Consistent with YOTA EDU) -->
+        <aside class="hidden md:flex md:w-[252px] md:flex-col md:fixed md:inset-y-0 bg-[#0D381E] text-white overflow-hidden select-none">
+            <svg viewBox="0 0 220 260" class="pointer-events-none absolute -bottom-6 -left-6 w-52 h-60 text-[#1D5E36]/45" fill="currentColor">
+                <path d="M25 250 C25 180, 60 120, 125 90 C90 140, 80 190, 85 250 Z" />
+                <path d="M90 250 C100 185, 145 145, 200 135 C155 170, 140 210, 145 250 Z" />
+            </svg>
+
+            <div class="relative z-10 px-6 pt-6 pb-5 flex items-center gap-2.5">
+                <div class="h-9 w-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center">
+                    <Leaf class="w-5 h-5 text-emerald-300" />
                 </div>
                 <div>
-                    <p class="font-semibold text-slate-900 leading-tight">YOTA Hub</p>
-                    <p class="text-xs text-slate-500">Connect · Learn · Contribute</p>
+                    <p class="font-bold tracking-wide text-base leading-none">YOTA Hub</p>
+                    <p class="text-[11px] text-emerald-200/80 mt-0.5">Community Platform</p>
                 </div>
             </div>
 
-            <nav class="flex-1 px-3 space-y-1">
+            <nav class="relative z-10 flex-1 px-3.5 space-y-1">
                 <Link
                     v-for="item in navItems"
                     :key="item.href"
                     :href="item.href"
-                    class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors"
+                    class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition"
                     :class="isActive(item.href)
-                        ? 'bg-[#144D29] text-white shadow-sm'
-                        : 'text-slate-600 hover:bg-[#F2F5F0] hover:text-[#144D29]'"
+                        ? 'bg-[#1D6B3B] text-white shadow-sm'
+                        : 'text-emerald-100/80 hover:bg-white/10 hover:text-white'"
                 >
-                    <component :is="item.icon" class="w-5 h-5" />
+                    <component :is="item.icon" class="w-[18px] h-[18px]" />
                     <span>{{ item.label }}</span>
                 </Link>
             </nav>
 
-            <div class="p-4 border-t border-slate-100">
-                <div v-if="user" class="space-y-3">
-                    <div class="px-3 py-2 rounded-xl bg-[#F2F5F0]">
-                        <p class="text-sm font-semibold text-slate-900 truncate">{{ user.full_name }}</p>
-                        <p class="text-xs font-mono text-[#144D29]">{{ user.yota_id }}</p>
+            <div class="relative z-10 p-4 space-y-2.5">
+                <a
+                    href="https://edu.siyota.org"
+                    class="block rounded-2xl bg-[#134928]/90 hover:bg-[#195C33] border border-white/10 p-3.5 transition"
+                >
+                    <p class="text-xs font-semibold text-white">YOTA Ecosystem</p>
+                    <div class="flex items-center justify-between gap-2 mt-1">
+                        <p class="text-[11px] text-emerald-200/80 leading-snug">Edu · OS · Core · RUMA</p>
+                        <ChevronRight class="w-4 h-4 text-emerald-300 shrink-0" />
+                    </div>
+                </a>
+
+                <div v-if="user" class="space-y-1.5">
+                    <div class="px-3 py-2 rounded-xl bg-white/10">
+                        <p class="text-xs font-semibold text-white truncate">{{ user.full_name }}</p>
+                        <p class="text-[11px] font-mono text-emerald-200">{{ user.yota_id }}</p>
                     </div>
                     <button
                         @click="signOut"
-                        class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 transition"
+                        class="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-medium text-emerald-200/80 hover:bg-white/10 hover:text-white transition"
                     >
-                        <LogOut class="w-4 h-4" />
-                        Keluar
+                        <LogOut class="w-3.5 h-3.5" /> Keluar
                     </button>
                 </div>
-                <div v-else class="space-y-2">
+                <div v-else class="space-y-1.5">
                     <a
                         href="/auth/login"
-                        class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#144D29] text-white text-sm font-medium hover:bg-[#0F3B1F] transition"
+                        class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-white text-[#0D381E] text-xs font-semibold hover:bg-emerald-50 transition"
                     >
-                        <LogIn class="w-4 h-4" />
-                        Masuk / Daftar dengan Google
+                        <LogIn class="w-3.5 h-3.5" /> Masuk / Daftar Google
                     </a>
                     <button
                         v-if="demoAuthEnabled"
                         @click="demoSignIn"
-                        class="w-full px-3 py-2 rounded-xl border border-[#144D29]/25 text-[#144D29] text-xs font-medium hover:bg-[#F2F5F0] transition"
+                        class="w-full py-1.5 rounded-xl border border-white/20 text-emerald-100 text-[11px] font-medium hover:bg-white/10"
                     >
                         Masuk Akun Demo Lokal
                     </button>
@@ -96,46 +111,48 @@ const signOut = () => router.post('/auth/logout');
         </aside>
 
         <!-- Main Column -->
-        <div class="flex-1 md:pl-64 flex flex-col min-h-screen">
-            <!-- Mobile / Top Header -->
-            <header class="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-slate-200/70 px-4 py-3 md:px-8 flex items-center justify-between">
-                <div class="flex items-center gap-2.5 md:hidden">
-                    <div class="h-8 w-8 rounded-lg bg-[#144D29] text-white font-bold flex items-center justify-center text-sm">
-                        Y
+        <div class="flex-1 md:pl-[252px] flex flex-col min-h-screen">
+            <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200/70 px-4 py-3 md:px-8 flex items-center justify-between">
+                <div class="flex items-center gap-2 md:hidden">
+                    <div class="h-8 w-8 rounded-lg bg-[#0D381E] text-white flex items-center justify-center">
+                        <Leaf class="w-4 h-4 text-emerald-300" />
                     </div>
-                    <span class="font-semibold text-slate-900">YOTA Hub</span>
+                    <span class="font-bold text-[#0D381E]">YOTA Hub</span>
                 </div>
-                <div class="hidden md:block text-sm text-slate-500">
-                    Satu identitas untuk seluruh ekosistem YOTA.
-                </div>
+                <p class="hidden md:block text-sm text-slate-500">
+                    Connect. Learn. Contribute. — Satu akun untuk seluruh ekosistem YOTA.
+                </p>
 
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2.5">
                     <button
                         type="button"
                         aria-label="Notifikasi"
-                        class="relative p-2 rounded-full text-slate-600 hover:bg-[#F2F5F0] hover:text-[#144D29] transition"
+                        class="relative p-2 rounded-full text-slate-600 hover:bg-[#F4F6F3] transition"
                     >
                         <Bell class="w-5 h-5" />
-                        <span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-emerald-600"></span>
+                        <span class="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white" />
                     </button>
                     <Link
                         v-if="user"
                         href="/profil"
-                        class="md:hidden px-2.5 py-1 rounded-full bg-[#F2F5F0] text-xs font-mono font-semibold text-[#144D29]"
+                        class="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full hover:bg-[#F4F6F3] transition"
                     >
-                        {{ user.yota_id }}
+                        <div class="h-8 w-8 rounded-full bg-[#144D29] text-white text-xs font-bold flex items-center justify-center">
+                            {{ user.full_name?.slice(0, 2).toUpperCase() }}
+                        </div>
+                        <span class="hidden sm:inline text-xs font-mono font-semibold text-[#144D29]">{{ user.yota_id }}</span>
                     </Link>
-                    <button
-                        v-else-if="demoAuthEnabled"
-                        @click="demoSignIn"
-                        class="md:hidden px-3 py-1.5 rounded-full bg-[#144D29] text-white text-xs font-medium"
+                    <a
+                        v-else
+                        href="/auth/login"
+                        class="px-3.5 py-1.5 rounded-xl bg-[#144D29] text-white text-xs font-semibold"
                     >
-                        Demo Masuk
-                    </button>
+                        Masuk Google
+                    </a>
                 </div>
             </header>
 
-            <main class="flex-1 px-4 py-6 md:px-8 md:py-8 max-w-5xl w-full mx-auto">
+            <main class="flex-1 px-4 py-6 md:px-8 md:py-7 max-w-5xl w-full mx-auto">
                 <div
                     v-if="page.props.flash?.success"
                     class="mb-5 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-[#144D29] font-medium"
@@ -158,8 +175,8 @@ const signOut = () => router.post('/auth/logout');
                 v-for="item in navItems"
                 :key="item.href"
                 :href="item.href"
-                class="flex flex-col items-center justify-center gap-1 py-1 rounded-lg text-[11px] font-medium transition-colors"
-                :class="isActive(item.href) ? 'text-[#144D29]' : 'text-slate-500'"
+                class="flex flex-col items-center justify-center gap-1 py-1 rounded-xl text-[10px] font-semibold transition"
+                :class="isActive(item.href) ? 'text-[#144D29] bg-emerald-50/70' : 'text-slate-500'"
             >
                 <component :is="item.icon" class="w-5 h-5" :stroke-width="isActive(item.href) ? 2.4 : 1.8" />
                 <span class="truncate">{{ item.label }}</span>
