@@ -43,13 +43,16 @@ const signOut = () => router.post('/auth/logout');
                 <path d="M90 250 C100 185, 145 145, 200 135 C155 170, 140 210, 145 250 Z" />
             </svg>
 
-            <div class="relative z-10 px-6 pt-6 pb-5 flex items-center gap-2.5">
-                <div class="h-9 w-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center">
-                    <Leaf class="w-5 h-5 text-emerald-300" />
-                </div>
-                <div>
-                    <p class="font-bold tracking-wide text-base leading-none">YOTA Hub</p>
-                    <p class="text-[11px] text-emerald-200/80 mt-0.5">Community Platform</p>
+            <div class="relative z-10 px-5 pt-6 pb-5 flex items-center gap-2.5 border-b border-white/10">
+                <img
+                    src="/logo.png"
+                    alt="Yota Adiwidya Center"
+                    class="h-9 w-auto max-w-[110px] object-contain brightness-0 invert shrink-0"
+                />
+                <div class="h-7 w-px bg-white/25 shrink-0" />
+                <div class="min-w-0">
+                    <p class="font-extrabold tracking-wider text-base leading-none text-white">HUB</p>
+                    <p class="text-[10px] text-emerald-200/85 mt-0.5 truncate">Community Platform</p>
                 </div>
             </div>
 
@@ -114,10 +117,12 @@ const signOut = () => router.post('/auth/logout');
         <div class="flex-1 md:pl-[252px] flex flex-col min-h-screen">
             <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200/70 px-4 py-3 md:px-8 flex items-center justify-between">
                 <div class="flex items-center gap-2 md:hidden">
-                    <div class="h-8 w-8 rounded-lg bg-[#0D381E] text-white flex items-center justify-center">
-                        <Leaf class="w-4 h-4 text-emerald-300" />
+                    <img src="/logo.png" alt="Yota Adiwidya Center" class="h-7 w-auto object-contain" />
+                    <span class="h-5 w-px bg-slate-300" />
+                    <div>
+                        <p class="font-extrabold text-xs text-[#0D381E] leading-none">HUB</p>
+                        <p class="text-[9px] text-slate-500">Community Platform</p>
                     </div>
-                    <span class="font-bold text-[#0D381E]">YOTA Hub</span>
                 </div>
                 <p class="hidden md:block text-sm text-slate-500">
                     Connect. Learn. Contribute. — Satu akun untuk seluruh ekosistem YOTA.
