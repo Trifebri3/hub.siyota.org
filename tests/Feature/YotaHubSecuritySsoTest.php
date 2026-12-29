@@ -43,7 +43,7 @@ class YotaHubSecuritySsoTest extends TestCase
 
         $header = rtrim(strtr(base64_encode(json_encode(['alg' => 'RS256'])), '+/', '-_'), '=');
         $payload = rtrim(strtr(base64_encode(json_encode([
-            'iss' => 'https://id.siyota.org/realms/yota',
+            'iss' => 'https://id.siyota.or.id/realms/yota',
             'sub' => 'kc-sub-999',
             'sid' => 'kc-sid-999',
             'events' => ['http://schemas.openid.net/event/backchannel-logout' => (object) []],

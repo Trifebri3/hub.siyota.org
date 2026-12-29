@@ -56,8 +56,8 @@ const signOut = () => router.post('/auth/logout');
                     <Link href="/" :class="isActive('/') ? 'text-white font-semibold' : 'hover:text-white transition'">Beranda</Link>
                     <Link href="/kegiatan" :class="isActive('/kegiatan') ? 'text-white font-semibold' : 'hover:text-white transition'">Kegiatan Terbuka</Link>
                     <Link href="/komunitas" :class="isActive('/komunitas') ? 'text-white font-semibold' : 'hover:text-white transition'">Komunitas</Link>
-                    <a href="https://edu.siyota.org" class="hover:text-white transition">YOTA EDU</a>
-                    <a href="https://siyota.org" class="hover:text-white transition">siyota.org</a>
+                    <a href="https://edu.siyota.or.id" class="hover:text-white transition">YOTA EDU</a>
+                    <a href="https://siyota.or.id" class="hover:text-white transition">siyota.or.id</a>
                 </nav>
 
                 <div class="flex items-center gap-2">
@@ -99,9 +99,9 @@ const signOut = () => router.post('/auth/logout');
             <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
                 <p>© {{ new Date().getFullYear() }} Yayasan Yota Wujudkan Asa — YOTA Digital Ecosystem</p>
                 <div class="flex items-center gap-4">
-                    <a href="https://siyota.org" class="hover:text-[#144D29]">siyota.org</a>
-                    <a href="https://edu.siyota.org" class="hover:text-[#144D29]">edu.siyota.org</a>
-                    <a href="https://os.siyota.org" class="hover:text-[#144D29]">os.siyota.org</a>
+                    <a href="https://siyota.or.id" class="hover:text-[#144D29]">siyota.or.id</a>
+                    <a href="https://edu.siyota.or.id" class="hover:text-[#144D29]">edu.siyota.or.id</a>
+                    <a href="https://os.siyota.or.id" class="hover:text-[#144D29]">os.siyota.or.id</a>
                 </div>
             </div>
         </footer>
@@ -146,7 +146,7 @@ const signOut = () => router.post('/auth/logout');
 
             <div class="relative z-10 p-4 space-y-2.5">
                 <a
-                    href="https://edu.siyota.org"
+                    href="https://edu.siyota.or.id"
                     class="block rounded-2xl bg-[#134928]/90 hover:bg-[#195C33] border border-white/10 p-3.5 transition"
                 >
                     <p class="text-xs font-semibold text-white">YOTA Ecosystem</p>

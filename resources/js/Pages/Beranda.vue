@@ -207,7 +207,7 @@ const eventPhotos = [
                         <span class="text-xs font-bold text-slate-900">Kegiatan</span>
                     </Link>
 
-                    <a href="https://edu.siyota.org" class="rounded-2xl bg-white border border-slate-200/80 p-4 flex flex-col items-center text-center gap-2 hover:border-[#144D29]/40 transition">
+                    <a href="https://edu.siyota.or.id" class="rounded-2xl bg-white border border-slate-200/80 p-4 flex flex-col items-center text-center gap-2 hover:border-[#144D29]/40 transition">
                         <div class="h-11 w-11 rounded-2xl bg-[#E8F3EB] text-[#144D29] flex items-center justify-center">
                             <BookOpen class="w-5 h-5" />
                         </div>

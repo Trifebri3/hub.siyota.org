@@ -23,7 +23,7 @@ class YotaHubDemoSeeder extends Seeder
             [
                 'yota_id' => 'YT-000124',
                 'full_name' => 'Raka Pratama',
-                'email' => 'raka@siyota.org',
+                'email' => 'raka@siyota.or.id',
                 'bio' => 'Penggerak teknologi desa, relawan mitigasi bencana, dan pembelajar aktif di YOTA.',
                 'region' => 'Bandung, Jawa Barat',
                 'interests' => ['Teknologi', 'Lingkungan', 'Mitigasi Bencana'],
@@ -45,7 +45,7 @@ class YotaHubDemoSeeder extends Seeder
             [
                 'yota_id' => 'YT-000125',
                 'full_name' => 'Nadia Kusuma',
-                'email' => 'nadia@siyota.org',
+                'email' => 'nadia@siyota.or.id',
                 'region' => 'Bandung, Jawa Barat',
                 'interests' => ['Lingkungan', 'Pertanian'],
                 'qr_token' => 'yota_qr_demo_000125_secure_token',

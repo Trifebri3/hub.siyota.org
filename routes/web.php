@@ -9,7 +9,7 @@ use App\Http\Controllers\JoinApplicationController;
 use App\Http\Controllers\MessagingController;
 use Illuminate\Support\Facades\Route;
 
-// OIDC BFF Authentication (Keycloak id.siyota.org)
+// OIDC BFF Authentication (Keycloak id.siyota.or.id)
 Route::get('/auth/login', [KeycloakBffController::class, 'redirect'])->name('auth.login');
 Route::get('/auth/callback', [KeycloakBffController::class, 'callback'])->name('auth.callback');
 Route::post('/auth/backchannel-logout', [KeycloakBffController::class, 'backchannelLogout'])->name('auth.backchannel-logout');
