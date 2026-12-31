@@ -77,10 +77,18 @@ class YotaCoreClient
 
             $errors = $response->json('errors');
             $firstError = is_array($errors) ? collect($errors)->flatten()->first() : null;
+            $rawMessage = $response->json('message');
+
+            if ($response->status() >= 500 || $rawMessage === 'Server Error') {
+                return [
+                    'ok' => false,
+                    'message' => 'Server SIYOTA Core belum siap memproses pendaftaran (pastikan id.siyota.or.id sudah di-pull dan cache dibersihkan).',
+                ];
+            }
 
             return [
                 'ok' => false,
-                'message' => $firstError ?: ($response->json('message') ?? 'Pendaftaran ke SIYOTA Core gagal.'),
+                'message' => $firstError ?: ($rawMessage ?? 'Pendaftaran ke SIYOTA Core gagal.'),
             ];
         } catch (\Throwable $e) {
             return [
