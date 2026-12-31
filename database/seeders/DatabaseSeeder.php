@@ -8,8 +8,6 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call([
-            YotaHubDemoSeeder::class,
-        ]);
+        // Demo seeder dinonaktifkan agar data tetap bersih dan hanya bersumber dari sinkronisasi resmi.
     }
 }
