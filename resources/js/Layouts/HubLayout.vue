@@ -56,7 +56,8 @@ const primaryNav = [
 ];
 
 const quickLinks = [
-    { label: 'Challenge Arena', href: '/kegiatan', icon: Trophy },
+    { label: 'Challenge Arena', href: '/misi', icon: Trophy },
+    { label: 'Ruang Karya', href: '/ruang-karya', icon: Sprout },
     { label: 'Peta petualangan', href: '/profil', icon: MapIcon },
     { label: 'Tiket saya', href: '/kegiatan', icon: Ticket },
 ];
@@ -68,6 +69,8 @@ const reduceMotion = ref(false);
 const searchableScreens = [
     { title: 'Beranda & Ringkasan', sub: 'Dashboard utama anggota YOTA', href: '/' },
     { title: 'Jelajah Kegiatan & Peluang', sub: 'Volunteer, seminar, lomba, dan belajar', href: '/kegiatan' },
+    { title: 'Misi & Challenge Arena', sub: 'Selesaikan misi harian dan kumpulkan XP', href: '/misi' },
+    { title: 'Ruang Karya & Gagasan', sub: 'Portofolio inisiatif dan karya komunitas', href: '/ruang-karya' },
     { title: 'Ruang Komunitas & Forum', sub: 'Diskusi, kolaborasi, dan proyek', href: '/komunitas' },
     { title: 'Pesan & Undangan', sub: 'Percakapan dan pembaruan kolaborasi', href: '/pesan' },
     { title: 'Temukan Kawan', sub: 'Cari kolaborator berdasarkan minat', href: '/temukan' },

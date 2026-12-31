@@ -58,22 +58,26 @@ const submitQuiz = () => {
 </script>
 
 <template>
-    <HubLayout>
+    <HubLayout :show-rail="true">
         <Head title="Siaga — Kesiapsiagaan Pribadi" />
 
         <div class="space-y-6">
-            <div class="rounded-[12px] bg-[#163A35] text-white p-6 sm:p-7 space-y-2">
-                <span class="px-2.5 py-0.5 rounded-[7px] bg-white/15 text-[#E7D3A8] text-[10px] font-bold uppercase tracking-wider">
-                    SIAGA · KESIAPSIAGAAN WAJIB ANGGOTA
-                </span>
-                <h1 class="text-2xl font-bold tracking-tight">Cek Kesiapsiagaan Harian &amp; Rencana Siaga</h1>
-                <p class="text-xs sm:text-sm text-[#D8E0DD] max-w-2xl">
-                    Tersedia untuk seluruh akun. Periksa perlengkapan sesuai kebutuhan, tidak harus membongkar tas setiap hari. Data rencana rumah bersifat privat dan tidak digunakan dalam ranking serta tidak ada penalti.
-                </p>
+            <div>
+                <div class="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#5B6D6A] mb-1">
+                    Siaga / Kesiapsiagaan Pribadi
+                </div>
+                <div class="rounded-[14px] bg-[#163A35] text-white p-6 sm:p-7 space-y-2">
+                    <span class="px-2.5 py-0.5 rounded-[7px] bg-white/15 text-[#E7D3A8] text-[10px] font-bold uppercase tracking-wider">
+                        SIAGA · KESIAPSIAGAAN WAJIB ANGGOTA
+                    </span>
+                    <h1 class="text-2xl font-extrabold tracking-tight">Cek Kesiapsiagaan Harian &amp; Rencana Siaga</h1>
+                    <p class="text-xs sm:text-sm text-[#D8E0DD] max-w-2xl">
+                        Tersedia untuk seluruh akun. Periksa perlengkapan sesuai kebutuhan, tidak harus membongkar tas setiap hari. Data rencana rumah bersifat privat dan tidak digunakan dalam ranking serta tidak ada penalti.
+                    </p>
+                </div>
             </div>
 
-            <div class="grid lg:grid-cols-12 gap-6 items-start">
-                <div class="lg:col-span-8 space-y-6">
+            <div class="space-y-6">
                     <!-- Cek Harian Wajib -->
                     <section class="rounded-[12px] bg-white border border-[#D8E0DD] p-5 space-y-4">
                         <h2 class="text-sm font-bold text-[#182B2A] flex items-center gap-2">
@@ -205,36 +209,35 @@ const submitQuiz = () => {
                         </button>
                     </section>
                 </div>
-
-                <!-- Right Panel: 7-Day History & Support -->
-                <aside class="lg:col-span-4 space-y-5">
-                    <div class="rounded-[12px] bg-white border border-[#D8E0DD] p-5 space-y-3">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Riwayat 7 Hari Terakhir</h3>
-                        <div v-if="history?.length" class="divide-y divide-[#D8E0DD]">
-                            <div v-for="(h, idx) in history" :key="idx" class="py-2.5 flex items-center justify-between text-xs">
-                                <span class="font-semibold text-[#182B2A]">{{ h.date }}</span>
-                                <span class="px-2 py-0.5 rounded-[6px] bg-[#F3F5F4] text-[#17644E] font-bold uppercase text-[10px]">
-                                    {{ h.status }}
-                                </span>
-                            </div>
-                        </div>
-                        <p v-else class="text-xs text-slate-500">Belum ada riwayat cek harian dalam 7 hari terakhir.</p>
-                    </div>
-
-                    <div class="rounded-[12px] bg-white border border-[#D8E0DD] p-5 space-y-3">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                            <PhoneCall class="w-3.5 h-3.5 text-[#17644E]" /> Dukungan &amp; Koordinasi Darurat
-                        </h3>
-                        <p class="text-xs text-slate-600 leading-relaxed">
-                            Jika Anda memilih status Perlu Bantuan, tim koordinasi YOTA dapat dihubungi langsung melalui saluran resmi:
-                        </p>
-                        <div class="rounded-[9px] bg-[#F3F5F4] border border-[#D8E0DD] p-3 text-xs space-y-1">
-                            <p class="font-bold text-[#163A35]">Posko YOTA Disaster Resilience</p>
-                            <p class="font-mono text-[#17644E]">WhatsApp: 0853-2206-8702</p>
-                        </div>
-                    </div>
-                </aside>
-            </div>
         </div>
+
+        <!-- Right Rail: 7-Day History & Support -->
+        <template #rail>
+            <div class="rounded-[12px] bg-white border border-[#D8E0DD] p-4 space-y-3">
+                <h3 class="text-[13px] font-extrabold text-[#182B2A]">Riwayat 7 Hari Terakhir</h3>
+                <div v-if="history?.length" class="divide-y divide-[#F0F3F2]">
+                    <div v-for="(h, idx) in history" :key="idx" class="py-2.5 flex items-center justify-between text-xs">
+                        <span class="font-semibold text-[#182B2A]">{{ h.date }}</span>
+                        <span class="px-2 py-0.5 rounded-[6px] bg-[#E8EFEC] text-[#17644E] font-bold uppercase text-[10px]">
+                            {{ h.status }}
+                        </span>
+                    </div>
+                </div>
+                <p v-else class="text-xs text-[#5B6D6A]">Belum ada riwayat cek harian dalam 7 hari terakhir.</p>
+            </div>
+
+            <div class="rounded-[12px] bg-white border border-[#D8E0DD] p-4 space-y-3">
+                <h3 class="text-[13px] font-extrabold text-[#182B2A] flex items-center gap-1.5">
+                    <PhoneCall class="w-4 h-4 text-[#17644E]" /> Dukungan &amp; Koordinasi Darurat
+                </h3>
+                <p class="text-xs text-[#5B6D6A] leading-relaxed">
+                    Jika Anda memilih status Perlu Bantuan, tim koordinasi YOTA dapat dihubungi langsung melalui saluran resmi:
+                </p>
+                <div class="rounded-[9px] bg-[#F3F5F4] border border-[#D8E0DD] p-3 text-xs space-y-1">
+                    <p class="font-bold text-[#163A35]">Posko YOTA Disaster Resilience</p>
+                    <p class="font-mono text-[#17644E]">WhatsApp: 0853-2206-8702</p>
+                </div>
+            </div>
+        </template>
     </HubLayout>
 </template>

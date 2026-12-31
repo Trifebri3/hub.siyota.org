@@ -31,6 +31,10 @@ Route::post('/pesan/pesan/{message}/reaksi', [MessagingController::class, 'react
 Route::post('/pesan/pesan/{message}/pin', [MessagingController::class, 'togglePin'])->name('hub.messages.pin');
 Route::get('/profil', [HubController::class, 'profile'])->name('hub.profile');
 Route::redirect('/saya', '/profil');
+Route::get('/misi', [HubController::class, 'missions'])->name('hub.missions');
+Route::post('/misi/{mission}/selesai', [HubController::class, 'completeMission'])->name('hub.missions.complete');
+Route::get('/ruang-karya', [HubController::class, 'works'])->name('hub.works');
+Route::post('/ruang-karya', [HubController::class, 'storeWork'])->name('hub.works.store');
 
 // Siaga (Cek Harian, Tas Siaga, P3K, Rencana Rumah Privat, Quiz)
 Route::get('/siaga', [SiagaController::class, 'index'])->name('hub.siaga');

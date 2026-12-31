@@ -291,4 +291,95 @@ class HubController extends Controller
                 : [],
         ]);
     }
+
+    public function missions(Request $request): Response
+    {
+        $user = $request->user();
+
+        $missions = Schema::hasTable('hub_missions')
+            ? HubMission::where('is_active', true)->orderByDesc('xp_reward')->get()
+            : collect();
+
+        $completedMissionIds = ($user && Schema::hasTable('hub_mission_completions'))
+            ? HubMissionCompletion::where('hub_user_id', $user->id)
+                ->where('completed_date', now()->toDateString())
+                ->pluck('mission_id')
+                ->all()
+            : [];
+
+        $xpTotal = $user && Schema::hasTable('hub_mission_completions')
+            ? (int) HubMissionCompletion::where('hub_user_id', $user->id)
+                ->join('hub_missions', 'hub_missions.id', '=', 'hub_mission_completions.mission_id')
+                ->sum('hub_missions.xp_reward')
+            : 0;
+
+        return Inertia::render('Misi', [
+            'missions' => $missions->map(fn ($m) => [
+                ...$m->toArray(),
+                'completed_today' => in_array($m->id, $completedMissionIds, true),
+            ]),
+            'xpSummary' => [
+                'xp' => $xpTotal,
+                'level' => max(1, (int) floor($xpTotal / 150) + 1),
+                'next_level_xp' => ((int) floor($xpTotal / 150) + 1) * 150,
+            ],
+        ]);
+    }
+
+    public function completeMission(Request $request, HubMission $mission): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user !== null, 401);
+
+        if (Schema::hasTable('hub_mission_completions')) {
+            HubMissionCompletion::firstOrCreate([
+                'hub_user_id' => $user->id,
+                'mission_id' => $mission->id,
+                'completed_date' => now()->toDateString(),
+            ]);
+        }
+
+        return back()->with('status', 'Misi berhasil diselesaikan dan XP tercatat.');
+    }
+
+    public function works(Request $request): Response
+    {
+        $user = $request->user();
+
+        $works = $user
+            ? UserJourneyItem::where('core_user_id', $user->core_user_id)
+                ->orderByDesc('occurred_at')
+                ->get()
+            : collect();
+
+        return Inertia::render('RuangKarya', [
+            'works' => $works,
+        ]);
+    }
+
+    public function storeWork(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user !== null, 401);
+
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'min:3', 'max:150'],
+            'category' => ['required', 'string', 'max:60'],
+            'description' => ['required', 'string', 'min:10', 'max:1000'],
+        ], [
+            'title.required' => 'Judul karya atau gagasan wajib diisi.',
+            'description.required' => 'Deskripsi singkat wajib diisi.',
+        ]);
+
+        UserJourneyItem::create([
+            'core_user_id' => $user->core_user_id,
+            'source_app' => 'hub',
+            'category' => $validated['category'],
+            'title' => trim($validated['title']),
+            'description' => trim($validated['description']),
+            'occurred_at' => now(),
+        ]);
+
+        return back()->with('status', 'Karya dan gagasan Anda berhasil ditambahkan ke portofolio.');
+    }
 }
