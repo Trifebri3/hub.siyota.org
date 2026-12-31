@@ -179,78 +179,78 @@ const signOut = () => router.post('/auth/logout');
         <!-- Admin Quick Bar (khusus Admin/Super Admin saat di Mode User) -->
         <div
             v-if="isAdmin && !page.props.impersonation?.active"
-            class="bg-[#0f4734] text-white border-b border-emerald-900/30 px-3.5 md:px-7 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+            class="bg-[#0f4734] text-white border-b border-emerald-900/30 px-3.5 md:px-7 py-2 flex items-center gap-2 text-[11px] overflow-x-auto whitespace-nowrap"
         >
-            <div class="flex items-center gap-2 font-semibold text-emerald-100">
+            <div class="flex items-center gap-1.5 font-semibold text-emerald-100 shrink-0">
                 <ShieldCheck class="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-                <span>Pintasan Admin:</span>
+                <span class="hidden sm:inline">Pintasan Admin:</span>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5">
+            <div class="flex items-center gap-1.5 shrink-0">
                 <Link
                     v-if="user?.is_super_admin"
                     href="/admin/m/banners?create=1"
-                    class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-semibold transition"
+                    class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-semibold transition shrink-0"
                 >
-                    + Upload Banner
+                    + Banner
                 </Link>
                 <Link
                     href="/admin/m/events?create=1"
-                    class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-semibold transition"
+                    class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-semibold transition shrink-0"
                 >
-                    + Buat Kegiatan
+                    + Kegiatan
                 </Link>
                 <Link
                     href="/admin/m/missions?create=1"
-                    class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-semibold transition"
+                    class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-semibold transition shrink-0"
                 >
-                    + Misi Siaga
+                    + Misi
                 </Link>
                 <Link
                     href="/admin/m/attendance"
-                    class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-semibold transition"
+                    class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-semibold transition shrink-0"
                 >
                     Scan QR
                 </Link>
                 <Link
                     href="/admin/approvals"
-                    class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-semibold transition"
+                    class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-semibold transition shrink-0"
                 >
                     Seleksi
                 </Link>
                 <Link
                     v-if="user?.is_super_admin"
                     href="/admin/directory"
-                    class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-semibold transition"
+                    class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-semibold transition shrink-0"
                 >
                     Users
                 </Link>
                 <Link
                     :href="user?.is_super_admin ? '/super-admin' : '/admin'"
-                    class="px-2.5 py-1 rounded-lg bg-white text-[#0f4734] hover:bg-emerald-50 font-bold transition"
+                    class="px-2.5 py-1 rounded-lg bg-white text-[#0f4734] hover:bg-emerald-50 font-bold transition shrink-0"
                 >
                     Dashboard Admin
                 </Link>
             </div>
         </div>
         <!-- Topbar (68px white bar) -->
-        <header class="sticky top-0 z-30 h-[60px] md:h-[68px] bg-white border-b border-[#D8E0DD] px-3.5 md:px-7 flex items-center justify-between gap-3">
-            <Link href="/" class="flex items-center gap-2.5 shrink-0">
-                <span class="w-[33px] h-[33px] md:w-[39px] md:h-[39px] rounded-[9px] bg-[#163A35] text-white grid place-items-center">
+        <header class="sticky top-0 z-30 h-[60px] md:h-[68px] bg-white border-b border-[#D8E0DD] px-3 sm:px-4 md:px-7 flex items-center justify-between gap-2">
+            <Link href="/" class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                <span class="w-[32px] h-[32px] md:w-[39px] md:h-[39px] rounded-[9px] bg-[#163A35] text-white grid place-items-center shrink-0">
                     <Sprout class="w-4 h-4 md:w-5 md:h-5" />
                 </span>
                 <div>
-                    <p class="font-bold tracking-[-0.05em] text-[19px] md:text-[22px] leading-[1.1] text-[#163A35]">YOTA HUB</p>
+                    <p class="font-bold tracking-[-0.05em] text-[17px] md:text-[22px] leading-[1.1] text-[#163A35] whitespace-nowrap">YOTA HUB</p>
                     <p class="hidden sm:block text-[9px] font-bold uppercase tracking-[0.13em] text-[#657570] mt-0.5">YOTA ADIWIDYA CENTER</p>
                 </div>
             </Link>
 
-            <div class="flex items-center gap-1.5 sm:gap-2.5">
+            <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                 <Link
                     href="/profil"
                     title="Total XP & Perjalanan"
-                    class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-[8px] bg-[#EEF2F0] border border-[#D8E0DD] hover:border-[#17644E] text-[#163A35] text-[11px] sm:text-[13px] font-bold transition"
+                    class="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 rounded-[8px] bg-[#EEF2F0] border border-[#D8E0DD] hover:border-[#17644E] text-[#163A35] text-[11px] sm:text-[13px] font-bold transition whitespace-nowrap shrink-0"
                 >
-                    <Zap class="w-3.5 h-3.5 text-[#17644E]" />
+                    <Zap class="w-3.5 h-3.5 text-[#17644E] shrink-0" />
                     <span>{{ formattedXp }}</span>
                 </Link>
 
@@ -297,7 +297,7 @@ const signOut = () => router.post('/auth/logout');
                 <Link
                     v-if="isAdmin"
                     :href="isAdminView ? '/' : (user?.is_super_admin ? '/super-admin' : '/admin')"
-                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-[8px] bg-[#163A35] hover:bg-[#17644E] text-white text-xs font-semibold transition shrink-0"
+                    class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-[8px] bg-[#163A35] hover:bg-[#17644E] text-white text-xs font-semibold transition shrink-0"
                 >
                     <SlidersHorizontal class="w-3.5 h-3.5" />
                     <span>{{ isAdminView ? 'Mode Sobat' : 'Mode Admin' }}</span>
@@ -308,7 +308,7 @@ const signOut = () => router.post('/auth/logout');
                     @click="signOut"
                     aria-label="Keluar dari akun"
                     title="Keluar"
-                    class="w-[38px] h-[38px] rounded-[8px] border border-[#D8E0DD] hover:border-rose-300 hover:bg-rose-50 text-[#42584E] hover:text-rose-700 grid place-items-center transition shrink-0"
+                    class="w-8 h-8 md:w-[38px] md:h-[38px] rounded-[8px] border border-[#D8E0DD] hover:border-rose-300 hover:bg-rose-50 text-[#42584E] hover:text-rose-700 grid place-items-center transition shrink-0"
                 >
                     <LogOut class="w-4 h-4" />
                 </button>
