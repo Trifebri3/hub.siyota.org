@@ -1,43 +1,91 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import {
+    ArrowLeft,
+    Award,
+    CheckCircle2,
+    ChevronRight,
     Compass,
+    Gift,
     Home,
+    Lightbulb,
     LogIn,
     LogOut,
+    Map as MapIcon,
     MessageCircle,
-    MessageSquare,
     Search,
-    ShieldAlert,
+    ShieldCheck,
     SlidersHorizontal,
     Sparkles,
+    Sprout,
+    Ticket,
+    Trophy,
     User,
-    Users,
+    X,
     Zap,
 } from 'lucide-vue-next';
+
+const props = defineProps({
+    showRail: {
+        type: Boolean,
+        default: true,
+    },
+});
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user ?? null);
 const demoAuthEnabled = computed(() => Boolean(page.props.demoAuthEnabled));
 const currentUrl = computed(() => page.url.split('?')[0]);
-const formattedXp = computed(() => {
-    const raw = Number(page.props.hubStats?.xp ?? 0);
-    return new Intl.NumberFormat('id-ID').format(raw) + ' XP';
-});
 
 const isAdmin = computed(() =>
     user.value && ['admin', 'super_admin', 'staff', 'executive_director'].includes(String(user.value.role).toLowerCase())
 );
 
-// 5 Menu Utama V6 Professional (Desktop & Mobile Bottom Nav)
+const isAdminView = computed(() => currentUrl.value.startsWith('/admin'));
+
+const xpValue = computed(() => Number(page.props.hubStats?.xp ?? 0));
+const formattedXp = computed(() => `${new Intl.NumberFormat('id-ID').format(xpValue.value)} XP`);
+
 const primaryNav = [
     { label: 'Beranda', href: '/', icon: Home, match: (u) => u === '/' },
     { label: 'Jelajah', href: '/kegiatan', icon: Compass, match: (u) => u.startsWith('/kegiatan') || u.startsWith('/jelajah') },
-    { label: 'Ruang', href: '/komunitas', icon: Users, match: (u) => u.startsWith('/komunitas') || u.startsWith('/ruang') || u.startsWith('/pesan') || u.startsWith('/temukan') },
+    { label: 'Ruang', href: '/komunitas', icon: MessageCircle, match: (u) => u.startsWith('/komunitas') || u.startsWith('/ruang') || u.startsWith('/pesan') || u.startsWith('/temukan') },
     { label: 'Saya', href: '/profil', icon: User, match: (u) => u.startsWith('/profil') || u.startsWith('/saya') || u.startsWith('/bergabung') },
-    { label: 'Siaga', href: '/siaga', icon: ShieldAlert, match: (u) => u.startsWith('/siaga') },
+    { label: 'Siaga', href: '/siaga', icon: ShieldCheck, match: (u) => u.startsWith('/siaga') },
 ];
+
+const quickLinks = [
+    { label: 'Challenge Arena', href: '/kegiatan', icon: Trophy },
+    { label: 'Peta petualangan', href: '/profil', icon: MapIcon },
+    { label: 'Tiket saya', href: '/kegiatan', icon: Ticket },
+];
+
+const searchOpen = ref(false);
+const searchQuery = ref('');
+const reduceMotion = ref(false);
+
+const searchableScreens = [
+    { title: 'Beranda & Ringkasan', sub: 'Dashboard utama anggota YOTA', href: '/' },
+    { title: 'Jelajah Kegiatan & Peluang', sub: 'Volunteer, seminar, lomba, dan belajar', href: '/kegiatan' },
+    { title: 'Ruang Komunitas & Forum', sub: 'Diskusi, kolaborasi, dan proyek', href: '/komunitas' },
+    { title: 'Pesan & Undangan', sub: 'Percakapan dan pembaruan kolaborasi', href: '/pesan' },
+    { title: 'Temukan Kawan', sub: 'Cari kolaborator berdasarkan minat', href: '/temukan' },
+    { title: 'Profil & Paspor Digital', sub: 'XP, level, karya, dan identitas CORE', href: '/profil' },
+    { title: 'Siaga World', sub: 'Check-in harian, tas siaga, P3K, rencana rumah', href: '/siaga' },
+    { title: 'Admin Studio', sub: 'Kelola banner promosi dan misi Siaga', href: '/admin/studio' },
+];
+
+const filteredScreens = computed(() => {
+    const q = searchQuery.value.trim().toLowerCase();
+    if (!q) return searchableScreens;
+    return searchableScreens.filter((s) => `${s.title} ${s.sub}`.toLowerCase().includes(q));
+});
+
+const toggleMotion = () => {
+    reduceMotion.value = !reduceMotion.value;
+    document.body.classList.toggle('reduce-motion', reduceMotion.value);
+};
 
 const demoSignIn = () => router.post('/auth/demo-login');
 const signOut = () => router.post('/auth/logout');
@@ -46,47 +94,46 @@ const signOut = () => router.post('/auth/logout');
 <template>
     <!-- PUBLIC / GUEST SHELL (V6 Professional) -->
     <div v-if="!user" class="min-h-screen bg-[#F3F5F4] text-[#182B2A] flex flex-col font-sans antialiased">
-        <header class="sticky top-0 z-30 bg-[#163A35] text-white border-b border-white/10">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-                <Link href="/" class="flex items-center gap-3 shrink-0">
-                    <img src="/logo.png" alt="Yota Adiwidya Center" class="h-8 w-auto object-contain brightness-0 invert" />
-                    <span class="h-6 w-px bg-white/20" />
-                    <div>
-                        <p class="font-bold tracking-wide text-sm leading-none text-white">YOTA HUB</p>
-                        <p class="text-[10px] text-[#D8E0DD] mt-0.5">Community &amp; Impact Platform</p>
-                    </div>
-                </Link>
-
-                <nav class="hidden md:flex items-center gap-6 text-xs font-semibold text-[#D8E0DD]">
-                    <Link href="/" :class="currentUrl === '/' ? 'text-white' : 'hover:text-white transition'">Beranda</Link>
-                    <Link href="/kegiatan" :class="currentUrl.startsWith('/kegiatan') ? 'text-white' : 'hover:text-white transition'">Jelajah</Link>
-                    <Link href="/komunitas" :class="currentUrl.startsWith('/komunitas') ? 'text-white' : 'hover:text-white transition'">Ruang</Link>
-                    <Link href="/siaga" :class="currentUrl.startsWith('/siaga') ? 'text-white' : 'hover:text-white transition'">Siaga</Link>
-                    <a href="https://edu.siyota.or.id" class="hover:text-white transition">EDU</a>
-                    <a href="https://siyota.or.id" class="hover:text-white transition">siyota.or.id</a>
-                </nav>
-
-                <div class="flex items-center gap-2">
-                    <button
-                        v-if="demoAuthEnabled"
-                        @click="demoSignIn"
-                        class="hidden sm:inline-flex px-3 py-2 rounded-[10px] border border-white/20 text-[#D8E0DD] text-xs font-semibold hover:bg-white/10 transition"
-                    >
-                        Demo Lokal
-                    </button>
-                    <a
-                        href="/auth/login"
-                        class="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] bg-white text-[#163A35] text-xs font-bold hover:bg-[#F3F5F4] transition"
-                    >
-                        <LogIn class="w-4 h-4" />
-                        <span>Masuk YOTA ID</span>
-                    </a>
+        <header class="sticky top-0 z-30 h-[68px] bg-white border-b border-[#D8E0DD] px-4 sm:px-7 flex items-center justify-between gap-4">
+            <Link href="/" class="flex items-center gap-2.5 shrink-0">
+                <span class="w-[39px] h-[39px] rounded-[9px] bg-[#163A35] text-white grid place-items-center">
+                    <Sprout class="w-5 h-5" />
+                </span>
+                <div>
+                    <p class="font-bold tracking-[-0.04em] text-[20px] leading-[1.1] text-[#163A35]">YOTA HUB</p>
+                    <p class="text-[9px] font-bold uppercase tracking-[0.13em] text-[#657570] mt-0.5">YOTA ADIWIDYA CENTER</p>
                 </div>
+            </Link>
+
+            <nav class="hidden md:flex items-center gap-6 text-[13px] font-semibold text-[#566763]">
+                <Link href="/" :class="currentUrl === '/' ? 'text-[#163A35] font-bold' : 'hover:text-[#163A35] transition'">Beranda</Link>
+                <Link href="/kegiatan" :class="currentUrl.startsWith('/kegiatan') ? 'text-[#163A35] font-bold' : 'hover:text-[#163A35] transition'">Jelajah</Link>
+                <Link href="/komunitas" :class="currentUrl.startsWith('/komunitas') ? 'text-[#163A35] font-bold' : 'hover:text-[#163A35] transition'">Ruang</Link>
+                <Link href="/siaga" :class="currentUrl.startsWith('/siaga') ? 'text-[#163A35] font-bold' : 'hover:text-[#163A35] transition'">Siaga</Link>
+                <a href="https://edu.siyota.or.id" class="hover:text-[#163A35] transition">EDU</a>
+                <a href="https://siyota.or.id" class="hover:text-[#163A35] transition">siyota.or.id</a>
+            </nav>
+
+            <div class="flex items-center gap-2">
+                <button
+                    v-if="demoAuthEnabled"
+                    @click="demoSignIn"
+                    class="hidden sm:inline-flex px-3 py-2 rounded-[8px] border border-[#D8E0DD] text-[#163A35] text-xs font-semibold hover:bg-[#F3F5F4] transition"
+                >
+                    Demo Lokal
+                </button>
+                <a
+                    href="/auth/login"
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-[8px] bg-[#163A35] text-white text-xs font-semibold hover:bg-[#17644E] transition"
+                >
+                    <LogIn class="w-4 h-4" />
+                    <span>Masuk YOTA ID</span>
+                </a>
             </div>
         </header>
 
-        <main class="flex-1 px-4 py-6 sm:px-6 sm:py-8 max-w-7xl w-full mx-auto">
-            <div v-if="page.props.flash?.success" class="mb-5 rounded-[10px] bg-white border border-[#17644E]/30 px-4 py-3 text-xs font-semibold text-[#163A35]">
+        <main class="flex-1 px-4 py-6 sm:px-7 max-w-[1600px] w-full mx-auto">
+            <div v-if="page.props.flash?.success" class="mb-5 rounded-[10px] bg-white border border-[#17644E]/40 px-4 py-3 text-xs font-semibold text-[#163A35]">
                 {{ page.props.flash.success }}
             </div>
             <div v-if="page.props.flash?.error" class="mb-5 rounded-[10px] bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-semibold text-rose-800">
@@ -96,7 +143,7 @@ const signOut = () => router.post('/auth/logout');
         </main>
 
         <footer class="border-t border-[#D8E0DD] bg-white mt-10">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <div class="max-w-[1600px] mx-auto px-4 sm:px-7 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#566763]">
                 <p>Yayasan Yota Wujudkan Asa — YOTA HUB Impact Platform</p>
                 <div class="flex items-center gap-4">
                     <a href="https://siyota.or.id" class="hover:text-[#17644E]">siyota.or.id</a>
@@ -107,156 +154,299 @@ const signOut = () => router.post('/auth/logout');
         </footer>
     </div>
 
-    <!-- AUTHENTICATED MEMBER WORKSPACE (V6 Professional: Forest #163A35 Sidebar + 5 Bottom Nav) -->
-    <div v-else class="min-h-screen bg-[#F3F5F4] text-[#182B2A] pb-20 md:pb-0 md:flex font-sans antialiased">
-        <aside class="hidden md:flex md:w-[248px] md:flex-col md:fixed md:inset-y-0 bg-[#163A35] text-white border-r border-black/10 select-none">
-            <div class="px-5 pt-6 pb-5 flex items-center gap-3 border-b border-white/10">
-                <img src="/logo.png" alt="Yota Adiwidya Center" class="h-8 w-auto max-w-[100px] object-contain brightness-0 invert shrink-0" />
-                <div class="h-6 w-px bg-white/20 shrink-0" />
-                <div class="min-w-0">
-                    <p class="font-bold tracking-wide text-sm leading-none text-white">YOTA HUB</p>
-                    <p class="text-[10px] text-[#B38B45] font-semibold mt-0.5 truncate">Impact Workspace</p>
+    <!-- AUTHENTICATED MEMBER WORKSPACE (V6 Professional Exact Shell) -->
+    <div v-else class="min-h-screen bg-[#F3F5F4] text-[#182B2A] font-sans antialiased pb-24 md:pb-0">
+        <!-- Topbar (68px white bar) -->
+        <header class="sticky top-0 z-30 h-[60px] md:h-[68px] bg-white border-b border-[#D8E0DD] px-3.5 md:px-7 flex items-center justify-between gap-3">
+            <Link href="/" class="flex items-center gap-2.5 shrink-0">
+                <span class="w-[33px] h-[33px] md:w-[39px] md:h-[39px] rounded-[9px] bg-[#163A35] text-white grid place-items-center">
+                    <Sprout class="w-4 h-4 md:w-5 md:h-5" />
+                </span>
+                <div>
+                    <p class="font-bold tracking-[-0.05em] text-[19px] md:text-[22px] leading-[1.1] text-[#163A35]">YOTA HUB</p>
+                    <p class="hidden sm:block text-[9px] font-bold uppercase tracking-[0.13em] text-[#657570] mt-0.5">YOTA ADIWIDYA CENTER</p>
                 </div>
-            </div>
+            </Link>
 
-            <nav class="flex-1 px-3.5 py-4 space-y-1">
+            <div class="flex items-center gap-1.5 sm:gap-2.5">
                 <Link
-                    v-for="item in primaryNav"
-                    :key="item.href"
-                    :href="item.href"
-                    class="flex items-center gap-3 px-3.5 py-2.5 rounded-[10px] text-xs font-semibold transition"
-                    :class="item.match(currentUrl)
-                        ? 'bg-[#17644E] text-white border border-white/10'
-                        : 'text-[#D8E0DD] hover:bg-white/10 hover:text-white'"
+                    href="/profil"
+                    title="Total XP & Perjalanan"
+                    class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-[8px] bg-[#EEF2F0] border border-[#D8E0DD] hover:border-[#17644E] text-[#163A35] text-[11px] sm:text-[13px] font-bold transition"
                 >
-                    <component :is="item.icon" class="w-4 h-4" />
-                    <span>{{ item.label }}</span>
+                    <Zap class="w-3.5 h-3.5 text-[#17644E]" />
+                    <span>{{ formattedXp }}</span>
                 </Link>
 
-                <div class="pt-4 mt-4 border-t border-white/10 space-y-1">
-                    <p class="px-3.5 text-[10px] font-bold uppercase tracking-wider text-white/45">Ruang Kolaborasi</p>
+                <button
+                    type="button"
+                    @click="searchOpen = true"
+                    aria-label="Cari layar dan kegiatan"
+                    title="Cari layar dan kegiatan"
+                    class="w-8 h-8 md:w-[38px] md:h-[38px] rounded-[8px] bg-white border border-[#D8E0DD] hover:border-[#17644E] grid place-items-center text-[#203B35] transition"
+                >
+                    <Search class="w-4 h-4" />
+                </button>
+
+                <Link
+                    href="/pesan"
+                    aria-label="Pesan dan notifikasi"
+                    title="Pesan & notifikasi"
+                    class="relative w-8 h-8 md:w-[38px] md:h-[38px] rounded-[8px] bg-white border border-[#D8E0DD] hover:border-[#17644E] grid place-items-center text-[#203B35] transition"
+                >
+                    <MessageCircle class="w-4 h-4" />
+                    <span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#A17B3D] ring-2 ring-white" />
+                </Link>
+
+                <button
+                    type="button"
+                    @click="toggleMotion"
+                    :aria-pressed="reduceMotion"
+                    aria-label="Aktifkan atau kurangi animasi"
+                    title="Aktifkan atau kurangi animasi"
+                    class="w-8 h-8 md:w-[38px] md:h-[38px] rounded-[8px] bg-white border border-[#D8E0DD] hover:border-[#17644E] grid place-items-center text-[#203B35] transition"
+                >
+                    <Sparkles class="w-4 h-4" />
+                </button>
+
+                <Link
+                    href="/profil"
+                    aria-label="Profil pengguna"
+                    title="Profil pengguna"
+                    class="hidden sm:grid w-[38px] h-[38px] rounded-full bg-[#E8EFEC] border border-[#D5E0DB] hover:border-[#17644E] place-items-center text-[#163A35] transition"
+                >
+                    <User class="w-4 h-4" />
+                </Link>
+
+                <Link
+                    v-if="isAdmin"
+                    :href="isAdminView ? '/' : '/admin/studio'"
+                    class="hidden sm:inline-flex items-center px-3.5 py-2 rounded-[8px] bg-[#163A35] hover:bg-[#17644E] text-white text-xs font-semibold transition"
+                >
+                    {{ isAdminView ? 'Mode Sobat' : 'Admin' }}
+                </Link>
+            </div>
+        </header>
+
+        <!-- 3-Column V6 Layout -->
+        <div
+            class="max-w-[1600px] mx-auto px-3 md:px-[26px] py-4 md:py-6 md:grid md:gap-6 items-start"
+            :class="showRail && !isAdminView
+                ? 'md:grid-cols-[200px_minmax(0,1fr)] lg:grid-cols-[226px_minmax(0,1fr)_284px]'
+                : 'md:grid-cols-[226px_minmax(0,1fr)]'"
+        >
+            <!-- Left Floating Dark Forest Sidebar -->
+            <aside class="hidden md:block sticky top-[91px] bg-[#163A35] border border-[#163A35] text-[#F6F8F7] p-3.5 rounded-[14px] shadow-[0_4px_14px_rgba(16,43,37,0.07)] select-none">
+                <nav class="space-y-0.5" aria-label="Navigasi utama">
                     <Link
-                        href="/pesan"
-                        class="flex items-center gap-3 px-3.5 py-2 rounded-[10px] text-xs font-medium transition"
-                        :class="currentUrl.startsWith('/pesan') ? 'bg-[#17644E] text-white' : 'text-[#D8E0DD] hover:bg-white/10'"
+                        v-for="item in primaryNav"
+                        :key="item.href"
+                        :href="item.href"
+                        class="flex items-center gap-2.5 px-2.5 py-2.5 rounded-[8px] text-[13px] font-semibold transition min-h-[44px]"
+                        :class="item.match(currentUrl) && !isAdminView
+                            ? 'bg-[#285346] text-white shadow-[inset_3px_0_0_#C6A36A]'
+                            : 'text-[#DCE7E3] hover:bg-[#285346] hover:text-white'"
                     >
-                        <MessageSquare class="w-4 h-4" />
-                        <span>Pesan &amp; Forum</span>
+                        <component :is="item.icon" class="w-4 h-4 shrink-0" />
+                        <span>{{ item.label }}</span>
                     </Link>
+                </nav>
+
+                <p class="text-[11px] font-semibold uppercase tracking-[0.07em] text-[#B2C5BD] mx-2 mt-5 mb-1.5">
+                    Akses cepat
+                </p>
+                <div class="space-y-0.5">
                     <Link
-                        href="/temukan"
-                        class="flex items-center gap-3 px-3.5 py-2 rounded-[10px] text-xs font-medium transition"
-                        :class="currentUrl.startsWith('/temukan') ? 'bg-[#17644E] text-white' : 'text-[#D8E0DD] hover:bg-white/10'"
+                        v-for="q in quickLinks"
+                        :key="q.label"
+                        :href="q.href"
+                        class="flex items-center gap-2.5 px-2.5 py-2 rounded-[8px] text-[13px] font-semibold text-[#DCE7E3] hover:bg-[#285346] hover:text-white transition min-h-[42px]"
                     >
-                        <Compass class="w-4 h-4" />
-                        <span>Temukan Kawan</span>
+                        <component :is="q.icon" class="w-4 h-4 shrink-0" />
+                        <span>{{ q.label }}</span>
                     </Link>
                     <Link
                         v-if="isAdmin"
                         href="/admin/studio"
-                        class="flex items-center gap-3 px-3.5 py-2 rounded-[10px] text-xs font-semibold transition"
-                        :class="currentUrl.startsWith('/admin/studio') ? 'bg-[#B38B45] text-[#163A35]' : 'text-[#E7D3A8] hover:bg-white/10'"
+                        class="flex items-center gap-2.5 px-2.5 py-2 rounded-[8px] text-[13px] font-semibold transition min-h-[42px]"
+                        :class="isAdminView
+                            ? 'bg-[#285346] text-white shadow-[inset_3px_0_0_#C6A36A]'
+                            : 'text-[#E7D3A8] hover:bg-[#285346]'"
                     >
-                        <SlidersHorizontal class="w-4 h-4" />
+                        <SlidersHorizontal class="w-4 h-4 shrink-0" />
                         <span>Admin Studio</span>
                     </Link>
                 </div>
-            </nav>
 
-            <div class="p-4 border-t border-white/10 space-y-2.5">
-                <div class="px-3 py-2.5 rounded-[10px] bg-black/20 border border-white/10">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-[#B38B45]">YOTA ID</p>
-                    <p class="text-xs font-bold text-white truncate mt-0.5">{{ user.full_name }}</p>
-                    <p class="text-[11px] font-mono text-[#D8E0DD]">{{ user.yota_id }}</p>
-                </div>
-                <button
-                    @click="signOut"
-                    class="w-full flex items-center justify-center gap-2 py-2 rounded-[10px] text-xs font-semibold text-[#D8E0DD] hover:bg-white/10 hover:text-white transition"
-                >
-                    <LogOut class="w-3.5 h-3.5" /> Keluar
-                </button>
-            </div>
-        </aside>
-
-        <div class="flex-1 md:pl-[248px] flex flex-col min-h-screen">
-            <header class="sticky top-0 z-20 bg-white border-b border-[#D8E0DD] px-4 py-2.5 md:px-8 flex items-center justify-between">
-                <div class="flex items-center gap-2 md:hidden">
-                    <img src="/logo.png" alt="Yota Adiwidya Center" class="h-7 w-auto object-contain" />
-                    <span class="h-4 w-px bg-[#D8E0DD]" />
-                    <p class="font-bold text-xs text-[#163A35]">YOTA HUB</p>
-                </div>
-                <p class="hidden md:block text-xs font-medium text-slate-600">
-                    Ruang Anggota YOTA · <span class="font-mono text-[#17644E]">hub.siyota.or.id</span>
-                </p>
-
-                <div class="flex items-center gap-2">
+                <!-- Sidebox: Punya gagasan? -->
+                <div class="mt-4 border border-[#48675D] bg-[#20483F] rounded-[9px] p-3.5">
+                    <h3 class="text-[14px] font-bold text-white flex items-center gap-1.5">
+                        <Lightbulb class="w-4 h-4 text-[#C6A36A]" />
+                        <span>Punya gagasan?</span>
+                    </h3>
+                    <p class="text-xs text-[#CCDBD5] mt-1.5 mb-3">Mulai proyek bareng Sobat YOTA.</p>
                     <Link
-                        href="/profil"
-                        title="Total XP & Perjalanan"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-[#F3F5F4] border border-[#D8E0DD] hover:border-[#17644E] text-[#163A35] text-xs font-bold transition"
+                        href="/komunitas"
+                        class="block w-full text-center py-2 rounded-[7px] border border-[#729088] text-white text-xs font-semibold hover:bg-white/10 transition"
                     >
-                        <Zap class="w-3.5 h-3.5 text-[#17644E]" />
-                        <span>{{ formattedXp }}</span>
-                    </Link>
-                    <Link
-                        href="/temukan"
-                        aria-label="Cari Kawan & Kegiatan"
-                        title="Cari Kawan & Kegiatan"
-                        class="w-9 h-9 rounded-[10px] bg-white border border-[#D8E0DD] hover:border-[#17644E] flex items-center justify-center text-[#163A35] transition"
-                    >
-                        <Search class="w-4 h-4" />
-                    </Link>
-                    <Link
-                        href="/pesan"
-                        aria-label="Pesan & Notifikasi"
-                        title="Pesan & Forum"
-                        class="relative w-9 h-9 rounded-[10px] bg-white border border-[#D8E0DD] hover:border-[#17644E] flex items-center justify-center text-[#163A35] transition"
-                    >
-                        <MessageCircle class="w-4 h-4" />
-                        <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#B38B45]" />
-                    </Link>
-                    <Link
-                        href="/siaga"
-                        aria-label="Misi & Cek Siaga"
-                        title="Misi & Cek Siaga"
-                        class="w-9 h-9 rounded-[10px] bg-white border border-[#D8E0DD] hover:border-[#17644E] flex items-center justify-center text-[#163A35] transition"
-                    >
-                        <Sparkles class="w-4 h-4" />
-                    </Link>
-                    <Link
-                        href="/profil"
-                        aria-label="Profil Saya"
-                        title="Profil Saya"
-                        class="w-9 h-9 rounded-full bg-[#E8EFEA] border border-[#D8E0DD] hover:border-[#17644E] flex items-center justify-center text-[#163A35] transition"
-                    >
-                        <User class="w-4 h-4" />
+                        Buat proyek
                     </Link>
                 </div>
-            </header>
 
-            <main class="flex-1 px-4 py-6 md:px-8 max-w-7xl w-full mx-auto">
-                <div v-if="page.props.flash?.success" class="mb-5 rounded-[10px] bg-white border border-[#17644E]/40 px-4 py-3 text-xs font-semibold text-[#163A35]">
+                <!-- User Footer + Sign Out -->
+                <div class="mt-3 pt-3 border-t border-white/10 flex items-center justify-between gap-2 px-1">
+                    <div class="min-w-0">
+                        <p class="text-[11px] font-bold text-white truncate">{{ user.full_name }}</p>
+                        <p class="text-[10px] font-mono text-[#B2C5BD]">{{ user.yota_id }}</p>
+                    </div>
+                    <button
+                        type="button"
+                        @click="signOut"
+                        title="Keluar"
+                        class="p-1.5 rounded-[7px] text-[#DCE7E3] hover:bg-white/10 hover:text-white transition"
+                    >
+                        <LogOut class="w-3.5 h-3.5" />
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Center Main Content -->
+            <main class="min-w-0">
+                <div v-if="page.props.flash?.success" class="mb-4 rounded-[10px] bg-white border border-[#17644E]/40 px-4 py-3 text-xs font-semibold text-[#163A35]">
                     {{ page.props.flash.success }}
                 </div>
-                <div v-if="page.props.flash?.error" class="mb-5 rounded-[10px] bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-semibold text-rose-800">
+                <div v-if="page.props.flash?.error" class="mb-4 rounded-[10px] bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-semibold text-rose-800">
                     {{ page.props.flash.error }}
                 </div>
                 <slot />
             </main>
+
+            <!-- Right Rail (284px sticky on lg+) -->
+            <aside v-if="showRail && !isAdminView" class="hidden lg:grid gap-4 sticky top-[91px] min-w-0">
+                <slot name="rail">
+                    <div class="rounded-[12px] bg-white border border-[#D8E0DD] p-[18px] shadow-[0_2px_8px_rgba(16,43,37,0.06)] space-y-3.5">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-[15px] font-bold text-[#182B2A]">Petualanganmu</h3>
+                            <span class="px-2.5 py-1 rounded-[5px] bg-[#E8EFEC] text-[#214B3D] text-[11px] font-semibold">
+                                LEVEL 01
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="w-[52px] h-[52px] rounded-[9px] bg-[#E8EFEC] border border-[#D7E0DC] text-[#17644E] grid place-items-center shrink-0">
+                                <Award class="w-6 h-6" />
+                            </span>
+                            <div>
+                                <p class="text-sm font-bold text-[#182B2A]">Explorer</p>
+                                <p class="text-xs text-[#566763]">Green Explorer</p>
+                            </div>
+                        </div>
+                        <div class="w-full h-2 rounded-[4px] bg-[#E2E8E5] overflow-hidden">
+                            <div class="h-full bg-[#17644E] rounded-[4px]" style="width: 45%" />
+                        </div>
+                        <div class="flex items-center justify-between text-xs font-bold text-[#182B2A]">
+                            <span>{{ formattedXp }}</span>
+                            <span class="text-[#566763]">2.500 XP</span>
+                        </div>
+                        <Link
+                            href="/profil"
+                            class="block w-full text-center py-2.5 rounded-[8px] border border-[#CCD7D2] text-[#214B3D] text-xs font-semibold hover:bg-[#F1F5F3] transition"
+                        >
+                            Lihat peta petualangan
+                        </Link>
+                    </div>
+
+                    <div class="rounded-[12px] bg-white border border-[#D8E0DD] p-[18px] shadow-[0_2px_8px_rgba(16,43,37,0.06)] space-y-3">
+                        <h3 class="text-[15px] font-bold text-[#182B2A]">Misi pilihan minggu ini</h3>
+                        <div class="space-y-2.5 text-[13px] text-[#182B2A]">
+                            <div class="flex items-center gap-2.5">
+                                <CheckCircle2 class="w-4 h-4 text-[#28624F] shrink-0" />
+                                <span>Kenali minatmu</span>
+                            </div>
+                            <div class="flex items-center gap-2.5">
+                                <Sprout class="w-4 h-4 text-[#28624F] shrink-0" />
+                                <span>Ikuti 1 aksi lingkungan</span>
+                            </div>
+                            <div class="flex items-center gap-2.5">
+                                <Lightbulb class="w-4 h-4 text-[#28624F] shrink-0" />
+                                <span>Bagikan satu gagasan</span>
+                            </div>
+                        </div>
+                        <Link
+                            href="/siaga"
+                            class="block w-full text-center py-2.5 rounded-[8px] bg-[#17644E] hover:bg-[#114D3B] text-white text-xs font-semibold transition"
+                        >
+                            Lihat misi
+                        </Link>
+                    </div>
+
+                    <div class="rounded-[12px] bg-white border border-[#D8E0DD] p-[18px] shadow-[0_2px_8px_rgba(16,43,37,0.06)]">
+                        <h3 class="text-[15px] font-bold text-[#182B2A] mb-1">Agenda &amp; pesan</h3>
+                        <div class="divide-y divide-[#E2E7E4]">
+                            <Link href="/kegiatan" class="py-3 flex items-center justify-between text-xs font-semibold text-[#182B2A] hover:text-[#17644E]">
+                                <span class="flex items-center gap-2.5"><Ticket class="w-4 h-4 text-[#28624F]" /> Tiket aktif</span>
+                                <ChevronRight class="w-4 h-4 text-slate-400" />
+                            </Link>
+                            <Link href="/pesan" class="py-3 flex items-center justify-between text-xs font-semibold text-[#182B2A] hover:text-[#17644E]">
+                                <span class="flex items-center gap-2.5"><MessageCircle class="w-4 h-4 text-[#28624F]" /> Pesan &amp; undangan</span>
+                                <ChevronRight class="w-4 h-4 text-slate-400" />
+                            </Link>
+                            <Link href="/profil" class="py-3 flex items-center justify-between text-xs font-semibold text-[#182B2A] hover:text-[#17644E]">
+                                <span class="flex items-center gap-2.5"><Gift class="w-4 h-4 text-[#28624F]" /> Koleksi reward</span>
+                                <ChevronRight class="w-4 h-4 text-slate-400" />
+                            </Link>
+                        </div>
+                    </div>
+                </slot>
+            </aside>
         </div>
 
-        <!-- Mobile Bottom Navigation (5 Menu Utama V6: Beranda, Jelajah, Ruang, Saya, Siaga) -->
-        <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#D8E0DD] grid grid-cols-5 px-1 py-1.5">
+        <!-- Mobile Bottom Navigation (5 Menu Utama V6) -->
+        <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#D4DED8] shadow-[0_-3px_12px_rgba(32,59,48,0.06)] grid grid-cols-5 px-1.5 py-1.5" aria-label="Navigasi mobile">
             <Link
                 v-for="item in primaryNav"
                 :key="item.href"
                 :href="item.href"
-                class="flex flex-col items-center justify-center gap-1 py-1 rounded-[9px] text-[10px] font-semibold transition"
-                :class="item.match(currentUrl) ? 'text-[#17644E] bg-[#F3F5F4]' : 'text-slate-500'"
+                class="flex flex-col items-center justify-center gap-1 py-1.5 rounded-[6px] text-[10px] font-semibold transition"
+                :class="item.match(currentUrl) ? 'text-[#17644E] bg-[#E8EFEC] font-bold' : 'text-[#566B60]'"
             >
-                <component :is="item.icon" class="w-4 h-4" :stroke-width="item.match(currentUrl) ? 2.4 : 1.8" />
+                <component :is="item.icon" class="w-4 h-4" />
                 <span class="truncate">{{ item.label }}</span>
             </Link>
         </nav>
+
+        <!-- Quick Search Modal ("Jelajahi YOTA") -->
+        <div v-if="searchOpen" class="fixed inset-0 z-50 bg-[#17332b]/40 backdrop-blur-[3px] grid place-items-center p-4" @click.self="searchOpen = false">
+            <div class="bg-white border border-[#D8E0DD] rounded-[12px] w-full max-w-[540px] max-h-[85vh] overflow-auto p-5 shadow-lg space-y-3.5" role="dialog" aria-modal="true">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-bold text-[#182B2A]">Jelajahi YOTA</h2>
+                    <button type="button" @click="searchOpen = false" class="w-9 h-9 rounded-[8px] border border-[#D8E0DD] grid place-items-center text-[#182B2A]" aria-label="Tutup">
+                        <X class="w-4 h-4" />
+                    </button>
+                </div>
+                <div class="flex items-center gap-2.5 px-3 py-2.5 rounded-[8px] border border-[#CCD5D1] bg-[#FAFBFA]">
+                    <Search class="w-4 h-4 text-[#536A60] shrink-0" />
+                    <input
+                        v-model="searchQuery"
+                        type="text"
+                        placeholder="Cari fitur, kegiatan, atau halaman..."
+                        class="w-full bg-transparent text-sm text-[#182B2A] outline-none"
+                        autofocus
+                    />
+                </div>
+                <div class="grid gap-2 max-h-[50vh] overflow-auto">
+                    <Link
+                        v-for="item in filteredScreens"
+                        :key="item.href + item.title"
+                        :href="item.href"
+                        @click="searchOpen = false"
+                        class="px-3.5 py-3 rounded-[9px] border border-[#E8EFEC] bg-[#F6F8F7] hover:border-[#17644E] transition block"
+                    >
+                        <p class="text-xs font-bold text-[#182B2A]">{{ item.title }}</p>
+                        <p class="text-[11px] text-[#566763] mt-0.5">{{ item.sub }}</p>
+                    </Link>
+                    <p v-if="!filteredScreens.length" class="text-xs text-[#566763] py-4 text-center">Belum ada hasil yang cocok.</p>
+                </div>
+            </div>
+        </div>
     </div>
 </template>
