@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureEcosystemSessionValid;
+use App\Http\Middleware\EnsureHubPermission;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
@@ -14,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias([
+            'hub.permission' => EnsureHubPermission::class,
+        ]);
         $middleware->append(SecurityHeaders::class);
         $middleware->validateCsrfTokens(except: [
             'auth/backchannel-logout',

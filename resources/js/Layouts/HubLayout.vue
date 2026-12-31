@@ -51,16 +51,17 @@ const formattedXp = computed(() => `${new Intl.NumberFormat('id-ID').format(xpVa
 const primaryNav = [
     { label: 'Beranda', href: '/', icon: Home, match: (u) => u === '/' },
     { label: 'Jelajah', href: '/kegiatan', icon: Compass, match: (u) => u.startsWith('/kegiatan') || u.startsWith('/jelajah') },
-    { label: 'Ruang', href: '/komunitas', icon: MessageCircle, match: (u) => u.startsWith('/komunitas') || u.startsWith('/ruang') || u.startsWith('/pesan') || u.startsWith('/temukan') },
-    { label: 'Saya', href: '/profil', icon: User, match: (u) => u.startsWith('/profil') || u.startsWith('/saya') || u.startsWith('/bergabung') },
+    { label: 'Aktivitas saya', href: '/aktivitas', icon: Ticket, match: (u) => u.startsWith('/aktivitas') || u.startsWith('/tiket-saya') || u.startsWith('/kredensial') || u.startsWith('/challenge') || u.startsWith('/misi') },
+    { label: 'Ruang', href: '/komunitas', icon: MessageCircle, match: (u) => u.startsWith('/komunitas') || u.startsWith('/ruang') || u.startsWith('/ide') || u.startsWith('/pesan') || u.startsWith('/temukan') },
     { label: 'Siaga', href: '/siaga', icon: ShieldCheck, match: (u) => u.startsWith('/siaga') },
+    { label: 'Profil & portofolio', href: '/profil', icon: User, match: (u) => u.startsWith('/profil') || u.startsWith('/saya') || u.startsWith('/rewards') || u.startsWith('/bergabung') },
 ];
 
 const quickLinks = [
-    { label: 'Challenge Arena', href: '/misi', icon: Trophy },
-    { label: 'Ruang Karya', href: '/ruang-karya', icon: Sprout },
-    { label: 'Peta petualangan', href: '/peta-petualangan', icon: MapIcon },
-    { label: 'Tiket saya', href: '/tiket-saya', icon: Ticket },
+    { label: 'Challenge & lomba', href: '/challenge', icon: Trophy },
+    { label: 'Tiket & check-in', href: '/tiket-saya', icon: Ticket },
+    { label: 'Piagam & bukti', href: '/kredensial', icon: Award },
+    { label: 'Poin & reward', href: '/rewards', icon: Gift },
 ];
 
 const searchOpen = ref(false);
@@ -310,34 +311,37 @@ const signOut = () => router.post('/auth/logout');
                 ? 'md:grid-cols-[200px_minmax(0,1fr)] lg:grid-cols-[226px_minmax(0,1fr)_284px]'
                 : 'md:grid-cols-[226px_minmax(0,1fr)]'"
         >
-            <!-- Left Floating Dark Forest Sidebar -->
-            <aside class="hidden md:block sticky top-[91px] bg-[#163A35] border border-[#163A35] text-[#F6F8F7] p-3.5 rounded-[14px] shadow-[0_4px_14px_rgba(16,43,37,0.07)] select-none">
-                <nav class="space-y-0.5" aria-label="Navigasi utama">
+            <!-- Left Floating Dark Forest Sidebar (V7 #153C34) -->
+            <aside class="hidden md:block sticky top-[91px] bg-[#153C34] border border-[#153C34] text-white p-4 rounded-[14px] select-none">
+                <p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#A5C4B8] px-2.5 mb-2">
+                    Ruang Anggota
+                </p>
+                <nav class="space-y-1" aria-label="Navigasi utama">
                     <Link
                         v-for="item in primaryNav"
                         :key="item.href"
                         :href="item.href"
-                        class="flex items-center gap-2.5 px-2.5 py-2.5 rounded-[8px] text-[13px] font-semibold transition min-h-[44px]"
+                        class="flex items-center gap-2.5 px-3 py-2.5 rounded-[8px] text-[13px] font-semibold transition min-h-[42px]"
                         :class="item.match(currentUrl) && !isAdminView
-                            ? 'bg-[#285346] text-white shadow-[inset_3px_0_0_#C6A36A]'
-                            : 'text-[#DCE7E3] hover:bg-[#285346] hover:text-white'"
+                            ? 'bg-[#176C52] text-white'
+                            : 'text-[#E3EEE7] hover:bg-[#176C52]/60 hover:text-white'"
                     >
                         <component :is="item.icon" class="w-4 h-4 shrink-0" />
                         <span>{{ item.label }}</span>
                     </Link>
                 </nav>
 
-                <p class="text-[11px] font-semibold uppercase tracking-[0.07em] text-[#B2C5BD] mx-2 mt-5 mb-1.5">
+                <p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#A5C4B8] px-2.5 mt-5 mb-2">
                     Akses cepat
                 </p>
-                <div class="space-y-0.5">
+                <div class="space-y-1">
                     <Link
                         v-for="q in quickLinks"
                         :key="q.label"
                         :href="q.href"
-                        class="flex items-center gap-2.5 px-2.5 py-2 rounded-[8px] text-[13px] font-semibold transition min-h-[42px]"
+                        class="flex items-center gap-2.5 px-3 py-2 rounded-[8px] text-[13px] font-semibold transition min-h-[40px]"
                         :class="currentUrl.startsWith(q.href) && !isAdminView
-                            ? 'bg-[#285346] text-white shadow-[inset_3px_0_0_#C6A36A]'
+                            ? 'bg-[#176C52] text-white'
                             : 'text-[#DCE7E3] hover:bg-[#285346] hover:text-white'"
                     >
                         <component :is="q.icon" class="w-4 h-4 shrink-0" />
