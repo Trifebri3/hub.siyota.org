@@ -9,6 +9,7 @@ import {
     LogOut,
     Menu,
     Network,
+    QrCode,
     Search,
     Settings,
     Shield,
@@ -23,7 +24,7 @@ const props = defineProps({
     workspacePreview: { type: String, default: 'super_admin' },
 });
 
-const emit = defineEmits(['update:activeMenu', 'update:searchQuery', 'update:workspacePreview', 'quick-action']);
+const emit = defineEmits(['update:activeMenu', 'update:searchQuery', 'update:workspacePreview', 'quick-action', 'open-scanner']);
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user ?? null);
@@ -206,6 +207,14 @@ const signOut = () => router.post('/auth/logout');
                     <span class="hidden lg:inline-block font-mono text-[11px] bg-[#F1F5F3] border border-[#DCE3DF] text-[#153C34] px-2.5 py-1 rounded-[6px] font-semibold">
                         {{ urlChip }}
                     </span>
+                    <button
+                        type="button"
+                        @click="$emit('open-scanner')"
+                        class="px-3 py-1.5 rounded-[7px] border border-[#DCE3DF] hover:border-[#17644E] bg-white text-[#153C34] text-xs font-semibold transition inline-flex items-center gap-1.5"
+                    >
+                        <QrCode class="w-3.5 h-3.5 text-[#17644E]" />
+                        <span class="hidden sm:inline">Scanner</span>
+                    </button>
                     <button
                         type="button"
                         @click="$emit('quick-action')"
