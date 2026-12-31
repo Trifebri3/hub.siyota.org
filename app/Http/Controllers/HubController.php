@@ -24,9 +24,12 @@ use Inertia\Response;
 
 class HubController extends Controller
 {
-    public function home(Request $request): Response
+    public function home(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
+        if (! $user) {
+            return redirect()->route('auth.login');
+        }
 
         $banners = Schema::hasTable('hub_banners')
             ? HubBanner::where('is_active', true)->orderBy('sort_order')->get()
