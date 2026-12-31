@@ -358,16 +358,6 @@ const challengeForm = reactive({
     schedule_quota: 'Deadline, kapasitas, tahap seleksi',
 });
 
-const openScannerShortcut = () => {
-    if (props.programs.length) {
-        openStudio(props.programs[0]);
-        studioTab.value = 'attendance';
-        attendanceMode.value = 'live';
-    } else {
-        activeMenu.value = 'programs';
-    }
-};
-
 const activeFeatureCount = computed(() => props.featureToggles.filter((f) => f.is_enabled).length);
 </script>
 
@@ -377,7 +367,6 @@ const activeFeatureCount = computed(() => props.featureToggles.filter((f) => f.i
         v-model:search-query="searchQuery"
         v-model:workspace-preview="workspacePreview"
         @quick-action="showCreateModal = true"
-        @open-scanner="openScannerShortcut"
     >
         <Head title="SIYOTA Admin — YOTA HUB Management System" />
 

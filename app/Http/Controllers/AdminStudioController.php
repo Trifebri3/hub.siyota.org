@@ -57,7 +57,100 @@ class AdminStudioController extends Controller
 
     public function index(Request $request): Response
     {
+        return $this->dashboard($request);
+    }
+
+    public function dashboard(Request $request): Response
+    {
         $user = $this->authorizeAdmin($request);
+
+        return Inertia::render('Admin/Dashboard', $this->buildSharedPayload($request, $user));
+    }
+
+    public function folders(Request $request, ?string $folder = null): Response
+    {
+        $user = $this->authorizeAdmin($request);
+
+        return Inertia::render('Admin/Folders', array_merge(
+            $this->buildSharedPayload($request, $user),
+            ['selectedFolder' => $folder]
+        ));
+    }
+
+    public function module(Request $request, string $module): Response
+    {
+        $user = $this->authorizeAdmin($request);
+        $allowedModules = [
+            'events', 'applications', 'attendance', 'certificates',
+            'challenges', 'rewards', 'ideas', 'collaborations', 'moderation',
+            'portfolio', 'onboarding', 'banners', 'landing', 'partners',
+            'missions', 'resources',
+        ];
+        abort_unless(in_array($module, $allowedModules, true), 404);
+
+        $superOnlyModules = ['rewards', 'banners', 'landing', 'partners'];
+        if (in_array($module, $superOnlyModules, true)) {
+            abort_unless($user->isSuperAdmin(), 403, 'Modul ini khusus Super Admin.');
+        }
+
+        $payload = array_merge($this->buildSharedPayload($request, $user), [
+            'moduleKey' => $module,
+        ]);
+
+        if ($module === 'attendance') {
+            return Inertia::render('Admin/AttendanceScanner', $payload);
+        }
+
+        return Inertia::render('Admin/ModuleList', $payload);
+    }
+
+    public function approvals(Request $request): Response
+    {
+        $user = $this->authorizeAdmin($request);
+
+        return Inertia::render('Admin/Approvals', $this->buildSharedPayload($request, $user));
+    }
+
+    public function directory(Request $request): Response
+    {
+        $user = $this->authorizeAdmin($request);
+        abort_unless($user->isSuperAdmin(), 403, 'Direktori pengguna khusus Super Admin.');
+
+        return Inertia::render('Admin/Directory', $this->buildSharedPayload($request, $user));
+    }
+
+    public function access(Request $request): Response
+    {
+        $user = $this->authorizeAdmin($request);
+        abort_unless($user->isSuperAdmin(), 403, 'Akses & delegasi khusus Super Admin.');
+
+        return Inertia::render('Admin/AccessControl', $this->buildSharedPayload($request, $user));
+    }
+
+    public function audit(Request $request): Response
+    {
+        $user = $this->authorizeAdmin($request);
+
+        return Inertia::render('Admin/AuditLog', $this->buildSharedPayload($request, $user));
+    }
+
+    public function analytics(Request $request): Response
+    {
+        $user = $this->authorizeAdmin($request);
+
+        return Inertia::render('Admin/Analytics', $this->buildSharedPayload($request, $user));
+    }
+
+    public function integrations(Request $request): Response
+    {
+        $user = $this->authorizeAdmin($request);
+        abort_unless($user->isSuperAdmin(), 403, 'Integrasi eksternal khusus Super Admin.');
+
+        return Inertia::render('Admin/Integrations', $this->buildSharedPayload($request, $user));
+    }
+
+    private function buildSharedPayload(Request $request, HubUser $user): array
+    {
 
         // Ensure default feature toggles exist when table is ready
         $featureToggles = collect();
@@ -163,17 +256,19 @@ class AdminStudioController extends Controller
             : 0;
 
         $registrationsList = Schema::hasTable('event_registrations')
-            ? EventRegistration::with('event')->latest()->limit(60)->get()->map(fn ($r) => [
+            ? EventRegistration::with('event')->latest()->limit(80)->get()->map(fn ($r) => [
                 'id' => $r->id,
                 'event_id' => $r->event_id,
                 'core_user_id' => $r->core_user_id,
+                'qr_token' => $r->qr_token ?? ('YT-' . strtoupper(substr((string) $r->id, 0, 8))),
+                'ticket_code' => $r->ticket_code ?? ('YT-' . strtoupper(substr((string) $r->id, 0, 8))),
                 'status' => $r->status,
                 'checked_in_at' => $r->checked_in_at?->format('H:i'),
                 'event_title' => $r->event?->title ?? '-',
             ])->values()
             : collect();
 
-        return Inertia::render('AdminStudio', [
+        return [
             'workspaceMode' => $request->is('super-admin*') && $user->isSuperAdmin() ? 'super_admin' : ($user->isSuperAdmin() ? 'super_admin' : 'admin'),
             'stats' => [
                 'active_programs' => $programs->where('status', 'published')->count(),
@@ -191,7 +286,11 @@ class AdminStudioController extends Controller
             'featureToggles' => $user->isSuperAdmin() ? $featureToggles : [],
             'registrationsList' => $registrationsList,
             'reports' => Schema::hasTable('reports') ? Report::latest()->limit(30)->get() : [],
-            'auditLogs' => ($user->isSuperAdmin() && Schema::hasTable('hub_audit_logs')) ? HubAuditLog::latest('created_at')->limit(25)->get() : [],
+            'auditLogs' => Schema::hasTable('hub_audit_logs')
+                ? ($user->isSuperAdmin()
+                    ? HubAuditLog::latest('created_at')->limit(50)->get()
+                    : HubAuditLog::where('actor_user_id', $user->id)->latest('created_at')->limit(30)->get())
+                : [],
             'ecosystemStats' => $user->isSuperAdmin() ? [
                 'os_synced' => Schema::hasTable('ecosystem_sync_events') ? EcosystemSyncEvent::where('source_platform', 'os')->count() : 0,
                 'edu_synced' => Schema::hasTable('ecosystem_sync_events') ? EcosystemSyncEvent::where('source_platform', 'edu')->count() : 0,
@@ -200,7 +299,7 @@ class AdminStudioController extends Controller
                 'failed_events' => Schema::hasTable('ecosystem_sync_events') ? EcosystemSyncEvent::where('status', 'failed')->count() : 0,
                 'recent_events' => Schema::hasTable('ecosystem_sync_events') ? EcosystemSyncEvent::latest()->limit(10)->get() : [],
             ] : ['os_synced' => 0, 'edu_synced' => 0, 'id_synced' => 0, 'pending_events' => 0, 'failed_events' => 0, 'recent_events' => []],
-        ]);
+        ];
     }
 
     public function storeProgram(Request $request): RedirectResponse

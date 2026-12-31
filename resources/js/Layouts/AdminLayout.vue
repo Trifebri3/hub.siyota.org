@@ -2,239 +2,255 @@
 import { computed, ref } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import {
-    BarChart3,
-    FileText,
-    Layers,
+    Award,
+    BookOpen,
+    BriefcaseBusiness,
+    CalendarDays,
+    ChartNoAxesCombined,
+    ChevronRight,
+    ClipboardList,
+    Folder,
+    Gift,
+    Handshake,
+    History,
+    KeyRound,
     LayoutDashboard,
+    Lightbulb,
+    Link2,
+    ListChecks,
     LogOut,
+    Megaphone,
     Menu,
-    Network,
-    QrCode,
-    Search,
+    PanelsTopLeft,
+    Puzzle,
+    ScanLine,
     Settings,
-    Shield,
-    Sparkles,
-    Users,
+    ShieldCheck,
+    Trophy,
+    UserRound,
+    UsersRound,
     X,
 } from 'lucide-vue-next';
 
 const props = defineProps({
-    activeMenu: { type: String, default: 'overview' },
-    searchQuery: { type: String, default: '' },
-    workspacePreview: { type: String, default: 'super_admin' },
+    activePage: { type: String, default: 'home' },
+    breadcrumb: { type: String, default: 'Ringkasan' },
 });
-
-const emit = defineEmits(['update:activeMenu', 'update:searchQuery', 'update:workspacePreview', 'quick-action', 'open-scanner']);
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user ?? null);
 const isSuperAdmin = computed(() => Boolean(user.value?.is_super_admin));
 const mobileOpen = ref(false);
 
-const allMenus = [
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'programs', label: 'Programs', icon: Layers },
-    { id: 'people', label: 'People', icon: Users },
-    { id: 'experience', label: 'Experience', icon: Sparkles },
-    { id: 'content', label: 'Content', icon: FileText },
-    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-    { id: 'access', label: 'Access Control', icon: Shield },
-    { id: 'integrations', label: 'Integrations', icon: Network },
-    { id: 'system', label: 'System Settings', icon: Settings },
+const groups = [
+    {
+        id: 'ops',
+        name: 'Operasi HUB',
+        icon: CalendarDays,
+        items: [
+            { id: 'events', label: 'Kegiatan & event', href: '/admin/m/events' },
+            { id: 'applications', label: 'Pendaftar & seleksi', href: '/admin/m/applications' },
+            { id: 'attendance', label: 'Presensi & check-in', href: '/admin/m/attendance' },
+            { id: 'certificates', label: 'Credential Studio', href: '/admin/m/certificates' },
+            { id: 'challenges', label: 'Challenge & lomba', href: '/admin/m/challenges' },
+            { id: 'rewards', label: 'Rewards & katalog', href: '/admin/m/rewards' },
+        ],
+    },
+    {
+        id: 'community',
+        name: 'Komunitas',
+        icon: UsersRound,
+        items: [
+            { id: 'ideas', label: 'Ruang ide', href: '/admin/m/ideas' },
+            { id: 'collaborations', label: 'Official collaborator', href: '/admin/m/collaborations' },
+            { id: 'moderation', label: 'Forum & moderasi', href: '/admin/m/moderation' },
+            { id: 'portfolio', label: 'Portofolio & karya', href: '/admin/m/portfolio' },
+            { id: 'onboarding', label: 'Onboarding & icebreaker', href: '/admin/m/onboarding' },
+        ],
+    },
+    {
+        id: 'publications',
+        name: 'Publikasi',
+        icon: Megaphone,
+        items: [
+            { id: 'banners', label: 'Banner & kampanye', href: '/admin/m/banners' },
+            { id: 'landing', label: 'Halaman publik & CTA', href: '/admin/m/landing' },
+            { id: 'partners', label: 'Mitra & usulan program', href: '/admin/m/partners' },
+        ],
+    },
+    {
+        id: 'readiness',
+        name: 'Siaga',
+        icon: ShieldCheck,
+        items: [
+            { id: 'missions', label: 'Siaga Mission Studio', href: '/admin/m/missions' },
+            { id: 'resources', label: 'Materi & panduan Siaga', href: '/admin/m/resources' },
+        ],
+    },
+    {
+        id: 'control',
+        name: 'Kontrol',
+        icon: Settings,
+        items: [
+            { id: 'approvals', label: 'Pusat persetujuan', href: '/admin/approvals' },
+            { id: 'directory', label: 'Direktori pengguna', href: '/admin/directory', superOnly: true },
+            { id: 'access', label: 'Akses & delegasi', href: '/admin/access', superOnly: true },
+            { id: 'audit', label: 'Audit log', href: '/admin/audit' },
+            { id: 'analytics', label: 'Insight & laporan', href: '/admin/analytics' },
+            { id: 'integrations', label: 'Integrasi eksternal', href: '/admin/integrations', superOnly: true },
+        ],
+    },
 ];
 
-const visibleMenus = computed(() => {
-    if (props.workspacePreview === 'super_admin' && isSuperAdmin.value) {
-        return allMenus;
-    }
-    const adminDefault = ['overview', 'programs', 'people', 'content', 'analytics'];
-    const perms = isSuperAdmin.value
-        ? adminDefault
-        : (user.value?.admin_permissions ?? adminDefault);
-
-    return allMenus.filter((m) => perms.includes(m.id));
-});
-
-const urlChip = computed(() =>
-    props.workspacePreview === 'super_admin' && isSuperAdmin.value
-        ? 'hub.siyota.or.id/super-admin/'
-        : 'hub.siyota.or.id/admin/'
+const openGroup = ref(
+    groups.find((g) => g.items.some((i) => i.id === props.activePage))?.id || 'ops'
 );
 
-const selectMenu = (id) => {
-    emit('update:activeMenu', id);
-    mobileOpen.value = false;
+const toggleGroup = (id) => {
+    openGroup.value = openGroup.value === id ? '' : id;
 };
 
-const switchWorkspace = (mode) => {
-    if (mode === 'user') {
-        router.visit('/');
-        return;
-    }
-    if (mode === 'super_admin' && !isSuperAdmin.value) return;
-    emit('update:workspacePreview', mode);
-    if (mode === 'admin' && !['overview', 'programs', 'people', 'content', 'analytics'].includes(props.activeMenu)) {
-        emit('update:activeMenu', 'overview');
-    }
-};
+const visibleItems = (group) =>
+    group.items.filter((item) => !item.superOnly || isSuperAdmin.value);
+
+const initials = computed(() => {
+    const name = user.value?.full_name || 'SA';
+    return name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+});
 
 const signOut = () => router.post('/auth/logout');
 </script>
 
 <template>
-    <div class="min-h-screen bg-[#F4F6F5] text-[#192D28] grid md:grid-cols-[252px_minmax(0,1fr)]">
-        <!-- Mobile backdrop -->
+    <div class="min-h-screen bg-[#F3F5F4] text-[#192C27] grid md:grid-cols-[248px_minmax(0,1fr)]">
         <div
             v-if="mobileOpen"
-            class="fixed inset-0 bg-[#0F2C26]/50 z-40 md:hidden"
+            class="fixed inset-0 bg-[#102C22]/60 z-40 md:hidden"
             @click="mobileOpen = false"
         />
 
-        <!-- Left Sidebar -->
+        <!-- Sidebar -->
         <aside
-            class="fixed md:sticky top-0 left-0 z-50 h-screen w-[252px] bg-[#0F2C26] text-[#E2EBE7] flex flex-col border-r border-white/10 transition-transform duration-200 md:translate-x-0"
+            class="fixed md:sticky top-0 left-0 z-50 h-screen w-[248px] bg-[#163A35] text-[#D9E7E0] flex flex-col overflow-y-auto p-3.5 transition-transform duration-200 md:translate-x-0"
             :class="mobileOpen ? 'translate-x-0' : '-translate-x-full'"
         >
-            <div class="px-4 py-4 border-b border-white/10 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-[8px] bg-[#17644E] text-white font-extrabold text-sm grid place-items-center shrink-0">
-                        Y.
+            <div class="flex items-center justify-between gap-2 pb-4 border-b border-[#3B5C52] mb-3.5">
+                <Link href="/admin" class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-[8px] bg-[#285747] border border-[#668A79] grid place-items-center text-white shrink-0">
+                        <LayoutDashboard class="w-5 h-5" />
                     </div>
                     <div>
-                        <div class="text-[13.5px] font-extrabold text-white leading-tight">SIYOTA / HUB</div>
-                        <div class="text-[10px] font-semibold uppercase tracking-wider text-[#9BB5AB]">Management System</div>
+                        <div class="text-[18px] font-extrabold text-white leading-none tracking-tight">SIYOTA</div>
+                        <div class="text-[9px] tracking-[0.08em] text-[#BFD0C7] font-semibold mt-1">PUBLIC ADMIN · HUB</div>
                     </div>
-                </div>
-                <button type="button" class="md:hidden p-1.5 rounded-md hover:bg-white/10" @click="mobileOpen = false">
+                </Link>
+                <button type="button" class="md:hidden p-1.5 rounded hover:bg-white/10" @click="mobileOpen = false">
                     <X class="w-4 h-4" />
                 </button>
             </div>
 
-            <!-- Workspace Switcher -->
-            <div class="px-3.5 py-3 border-b border-white/10 space-y-1.5">
-                <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#8BA89E]">
-                    <span>Workspace</span>
-                    <span>{{ workspacePreview === 'super_admin' && isSuperAdmin ? 'Super Admin' : 'Admin' }}</span>
-                </div>
-                <div class="grid gap-1">
-                    <button
-                        v-if="isSuperAdmin"
-                        type="button"
-                        @click="switchWorkspace('super_admin')"
-                        class="flex items-center justify-between px-2.5 py-1.5 rounded-[7px] text-xs font-semibold transition"
-                        :class="workspacePreview === 'super_admin' ? 'bg-[#17644E] text-white' : 'bg-white/5 text-[#CFE0D9] hover:bg-white/10'"
-                    >
-                        <span>Super Admin</span>
-                        <span class="text-[10px] opacity-80">Global</span>
-                    </button>
-                    <button
-                        type="button"
-                        @click="switchWorkspace('admin')"
-                        class="flex items-center justify-between px-2.5 py-1.5 rounded-[7px] text-xs font-semibold transition"
-                        :class="workspacePreview === 'admin' ? 'bg-[#17644E] text-white' : 'bg-white/5 text-[#CFE0D9] hover:bg-white/10'"
-                    >
-                        <span>Admin</span>
-                        <span class="text-[10px] opacity-80">Program</span>
-                    </button>
-                    <button
-                        type="button"
-                        @click="switchWorkspace('user')"
-                        class="flex items-center justify-between px-2.5 py-1.5 rounded-[7px] text-xs font-semibold bg-white/5 text-[#CFE0D9] hover:bg-white/10 transition"
-                    >
-                        <span>User Mode</span>
-                        <span class="text-[10px] opacity-80">Peserta →</span>
-                    </button>
+            <div class="px-2.5 py-2.5 rounded-[8px] bg-[#21483E] border border-[#46665A] flex items-center gap-2.5 mb-3.5">
+                <ShieldCheck class="w-5 h-5 text-[#C5D9CB] shrink-0" />
+                <div class="min-w-0">
+                    <div class="text-xs font-bold text-white truncate">{{ isSuperAdmin ? 'Super Admin' : 'Admin Program' }}</div>
+                    <div class="text-[11px] text-[#C8D9CF] truncate">{{ isSuperAdmin ? 'Kontrol semua folder' : 'Folder didelegasikan' }}</div>
                 </div>
             </div>
 
-            <!-- Navigation -->
-            <nav class="flex-1 overflow-y-auto px-2.5 py-3 space-y-0.5" aria-label="Menu Administrator">
-                <div class="px-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#8BA89E]">
-                    {{ workspacePreview === 'super_admin' && isSuperAdmin ? '8 Modul Super Admin' : 'Menu Pengelola' }}
-                </div>
-                <button
-                    v-for="m in visibleMenus"
-                    :key="m.id"
-                    type="button"
-                    @click="selectMenu(m.id)"
-                    class="w-full flex items-center gap-2.5 px-3 py-2 rounded-[7px] text-[13px] font-semibold transition text-left"
-                    :class="activeMenu === m.id
-                        ? 'bg-[#214F43] text-white shadow-[inset_3px_0_0_#AF8950]'
-                        : 'text-[#D1DFD9] hover:bg-white/10 hover:text-white'"
+            <div class="text-[10px] tracking-[0.08em] uppercase text-[#A8BFB2] px-2 pb-1.5 font-semibold">Workspace</div>
+            <nav class="space-y-0.5 flex-1" aria-label="Menu admin">
+                <Link
+                    :href="isSuperAdmin ? '/super-admin' : '/admin'"
+                    class="flex items-center gap-2.5 px-2.5 py-2.5 rounded-[7px] text-[13px] font-semibold transition"
+                    :class="activePage === 'home' ? 'bg-[#285648] text-white shadow-[inset_3px_0_0_#C1A46D]' : 'text-[#DDE9E0] hover:bg-[#275146]'"
+                    @click="mobileOpen = false"
                 >
-                    <component :is="m.icon" class="w-4 h-4 shrink-0" />
-                    <span>{{ m.label }}</span>
-                </button>
+                    <LayoutDashboard class="w-4 h-4 shrink-0" />
+                    <span>Ringkasan</span>
+                </Link>
+                <Link
+                    href="/admin/folders"
+                    class="flex items-center gap-2.5 px-2.5 py-2.5 rounded-[7px] text-[13px] font-semibold transition"
+                    :class="activePage === 'folders' ? 'bg-[#285648] text-white shadow-[inset_3px_0_0_#C1A46D]' : 'text-[#DDE9E0] hover:bg-[#275146]'"
+                    @click="mobileOpen = false"
+                >
+                    <Folder class="w-4 h-4 shrink-0" />
+                    <span>Folder program</span>
+                </Link>
+
+                <div v-for="g in groups" :key="g.id">
+                    <button
+                        v-if="visibleItems(g).length"
+                        type="button"
+                        @click="toggleGroup(g.id)"
+                        class="w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-[7px] text-[13px] font-semibold transition text-left"
+                        :class="openGroup === g.id ? 'bg-[#285648] text-white' : 'text-[#DDE9E0] hover:bg-[#275146]'"
+                    >
+                        <component :is="g.icon" class="w-4 h-4 shrink-0" />
+                        <span class="flex-1">{{ g.name }}</span>
+                        <ChevronRight class="w-3.5 h-3.5 transition-transform" :class="openGroup === g.id ? 'rotate-90' : ''" />
+                    </button>
+                    <div v-if="openGroup === g.id" class="pl-3.5 my-0.5 space-y-0.5">
+                        <Link
+                            v-for="item in visibleItems(g)"
+                            :key="item.id"
+                            :href="item.href"
+                            @click="mobileOpen = false"
+                            class="block px-3 py-1.5 rounded-[6px] text-[12px] border-l border-[#648376] transition"
+                            :class="activePage === item.id ? 'bg-[#315C4E] text-white font-bold' : 'text-[#C8D9CF] hover:bg-[#285448]'"
+                        >
+                            {{ item.label }}
+                        </Link>
+                    </div>
+                </div>
             </nav>
 
-            <!-- User Footer -->
-            <div class="px-3.5 py-3 border-t border-white/10 flex items-center justify-between gap-2 text-[11px]">
-                <div class="min-w-0">
-                    <div class="font-bold text-white truncate">{{ user?.full_name }}</div>
-                    <div class="text-[#9BB5AB] truncate">{{ user?.email }}</div>
+            <div class="mt-4 pt-3 border-t border-[#3B5C52]">
+                <div class="rounded-[8px] border border-[#4B6D5D] bg-[#21483E] p-2.5 text-[11px] text-[#D4E3D9] leading-relaxed">
+                    <strong class="block text-white">Lingkup eksternal</strong>
+                    HUB dan informasi publik. Operasi internal OS tidak tersedia di sini.
                 </div>
-                <span class="px-2 py-0.5 rounded bg-[#AF8950]/20 text-[#E7D3A8] font-bold text-[10px] shrink-0">
-                    {{ isSuperAdmin ? 'ROOT' : 'ADMIN' }}
-                </span>
             </div>
         </aside>
 
-        <!-- Main Column -->
+        <!-- Main Workspace -->
         <div class="min-w-0 flex flex-col">
-            <header class="sticky top-0 z-30 bg-white border-b border-[#DCE3DF] px-4 md:px-6 py-2.5 flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2.5 flex-1 min-w-0">
-                    <button
-                        type="button"
-                        class="md:hidden p-2 rounded-[7px] border border-[#DCE3DF] text-[#192D28]"
-                        @click="mobileOpen = true"
-                        aria-label="Buka menu"
-                    >
+            <header class="sticky top-0 z-30 h-[64px] bg-white border-b border-[#D8E1DC] px-4 md:px-6 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button type="button" class="md:hidden p-2 rounded-[8px] border border-[#D8E1DC]" @click="mobileOpen = true" aria-label="Buka navigasi">
                         <Menu class="w-4 h-4" />
                     </button>
-                    <div class="relative flex-1 max-w-md">
-                        <Search class="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
-                        <input
-                            :value="searchQuery"
-                            @input="$emit('update:searchQuery', $event.target.value)"
-                            type="search"
-                            placeholder="Cari program, peserta, atau pengaturan..."
-                            class="w-full pl-9 pr-3 py-1.5 rounded-[8px] border border-[#DCE3DF] bg-[#F8FAF9] text-xs focus:bg-white focus:border-[#17644E] outline-none"
-                        >
+                    <div class="flex items-center gap-1.5 text-xs text-[#62786B] min-w-0">
+                        <span>YOTA HUB</span>
+                        <ChevronRight class="w-3.5 h-3.5 shrink-0" />
+                        <strong class="text-[#192C27] truncate">{{ breadcrumb }}</strong>
                     </div>
                 </div>
 
                 <div class="flex items-center gap-2 shrink-0">
-                    <span class="hidden lg:inline-block font-mono text-[11px] bg-[#F1F5F3] border border-[#DCE3DF] text-[#153C34] px-2.5 py-1 rounded-[6px] font-semibold">
-                        {{ urlChip }}
-                    </span>
-                    <button
-                        type="button"
-                        @click="$emit('open-scanner')"
-                        class="px-3 py-1.5 rounded-[7px] border border-[#DCE3DF] hover:border-[#17644E] bg-white text-[#153C34] text-xs font-semibold transition inline-flex items-center gap-1.5"
+                    <Link
+                        href="/"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-[#CFDAD3] hover:bg-[#EDF3EF] text-[#163A35] text-xs font-semibold transition"
                     >
-                        <QrCode class="w-3.5 h-3.5 text-[#17644E]" />
-                        <span class="hidden sm:inline">Scanner</span>
-                    </button>
-                    <button
-                        type="button"
-                        @click="$emit('quick-action')"
-                        class="px-3 py-1.5 rounded-[7px] bg-[#17644E] hover:bg-[#114D3B] text-white text-xs font-semibold transition"
-                    >
-                        + Program Baru
-                    </button>
+                        <UserRound class="w-3.5 h-3.5" />
+                        <span>Mode user</span>
+                    </Link>
+                    <div class="hidden sm:grid w-8 h-8 rounded-full bg-[#E9F0EB] place-items-center text-[#17644E] text-[11px] font-bold">
+                        {{ initials }}
+                    </div>
                     <button
                         type="button"
                         @click="signOut"
                         title="Keluar"
-                        class="p-2 rounded-[7px] border border-[#DCE3DF] hover:border-rose-300 hover:bg-rose-50 text-[#475569] hover:text-rose-700 transition"
+                        class="p-2 rounded-[8px] border border-[#D8E1DC] hover:border-rose-300 hover:bg-rose-50 text-[#42584E] hover:text-rose-700 transition"
                     >
                         <LogOut class="w-4 h-4" />
                     </button>
                 </div>
             </header>
 
-            <main class="flex-1 p-4 md:p-6 max-w-[1360px] w-full mx-auto space-y-5">
-                <div v-if="page.props.flash?.success" class="rounded-[9px] bg-[#E8F0EC] border border-[#17644E]/30 px-4 py-2.5 text-xs font-semibold text-[#153C34]">
+            <main class="flex-1 max-w-[1650px] w-full mx-auto p-4 md:p-6 space-y-5">
+                <div v-if="page.props.flash?.success" class="rounded-[9px] bg-[#E7F1E9] border border-[#17644E]/30 px-4 py-2.5 text-xs font-semibold text-[#163A35]">
                     {{ page.props.flash.success }}
                 </div>
                 <div v-if="page.props.flash?.error" class="rounded-[9px] bg-rose-50 border border-rose-200 px-4 py-2.5 text-xs font-semibold text-rose-800">

@@ -51,9 +51,18 @@ Route::post('/siaga/checklist', [SiagaController::class, 'saveChecklist'])->name
 Route::post('/siaga/quiz', [SiagaController::class, 'submitQuiz'])->name('hub.siaga.quiz');
 
 // SIYOTA Admin & Super Admin Management System
-Route::get('/admin', [AdminStudioController::class, 'index'])->name('hub.admin.index');
-Route::get('/super-admin', [AdminStudioController::class, 'index'])->name('hub.super-admin.index');
-Route::get('/admin/studio', [AdminStudioController::class, 'index'])->name('hub.admin.studio');
+Route::get('/admin', [AdminStudioController::class, 'dashboard'])->name('hub.admin.index');
+Route::get('/super-admin', [AdminStudioController::class, 'dashboard'])->name('hub.super-admin.index');
+Route::get('/admin/studio', [AdminStudioController::class, 'dashboard'])->name('hub.admin.studio');
+Route::get('/admin/folders', [AdminStudioController::class, 'folders'])->name('hub.admin.folders');
+Route::get('/admin/folders/{folder}', [AdminStudioController::class, 'folders'])->name('hub.admin.folders.show');
+Route::get('/admin/m/{module}', [AdminStudioController::class, 'module'])->name('hub.admin.module');
+Route::get('/admin/approvals', [AdminStudioController::class, 'approvals'])->name('hub.admin.approvals');
+Route::get('/admin/directory', [AdminStudioController::class, 'directory'])->name('hub.admin.directory');
+Route::get('/admin/access', [AdminStudioController::class, 'access'])->name('hub.admin.access');
+Route::get('/admin/audit', [AdminStudioController::class, 'audit'])->name('hub.admin.audit');
+Route::get('/admin/analytics', [AdminStudioController::class, 'analytics'])->name('hub.admin.analytics');
+Route::get('/admin/integrations', [AdminStudioController::class, 'integrations'])->name('hub.admin.integrations');
 Route::post('/admin/programs', [AdminStudioController::class, 'storeProgram'])->name('hub.admin.programs.store');
 Route::patch('/admin/programs/{event}/status', [AdminStudioController::class, 'toggleProgramStatus'])->name('hub.admin.programs.toggle');
 Route::patch('/admin/programs/{event}/config', [AdminStudioController::class, 'saveProgramConfig'])->name('hub.admin.programs.config');

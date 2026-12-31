@@ -1,0 +1,13 @@
+V6 Impact: 115 layar · 1438 tautan · 0 perlu diperiksa
+No inbound links: []
+{
+  "mobile": 84,
+  "desktop": 31,
+  "links": 1433,
+  "unresolved": [],
+  "overflow": [],
+  "navOverlap": []
+}
+HTML 100 routes, no unresolved targets. 13 Siaga state tests passed.
+DOM icon test: 2897 SVG occurrences in route/nav render sampling, zero raw emoji, zero raw icon tokens.
+Figma 1204 vector layers, 2797 text layers; zero raw emoji/tokens. Representative mock-rendered visual QA completed.
