@@ -99,10 +99,11 @@ Route::patch('/admin/studio/missions/{mission}/toggle', [AdminStudioController::
 Route::get('/bergabung', [JoinApplicationController::class, 'create'])->name('hub.join');
 Route::post('/bergabung', [JoinApplicationController::class, 'store'])->name('hub.join.store');
 
-// Aksi Kegiatan (Daftar, Batalkan, QR Check-in)
+// Aksi Kegiatan (Daftar, Batalkan, QR Check-in, & Gerbang Seminar Gratis YOTA EDU)
 Route::post('/kegiatan/{event}/daftar', [ActivityController::class, 'register'])->name('hub.activities.register');
 Route::delete('/kegiatan/{event}/daftar', [ActivityController::class, 'cancel'])->name('hub.activities.cancel');
 Route::post('/kegiatan/{event}/checkin', [ActivityController::class, 'checkIn'])->name('hub.activities.checkin');
+Route::post('/kegiatan/edu/{productId}/daftar', [HubController::class, 'enrollEduSeminar'])->name('hub.activities.edu.enroll');
 
 // Aksi Komunitas Hybrid (Gabung / Keluar)
 Route::post('/komunitas/{community}/gabung', [CommunityController::class, 'join'])->name('hub.communities.join');

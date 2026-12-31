@@ -114,9 +114,69 @@ class HubController extends Controller
                 ];
             });
 
+        $eduBase = rtrim((string) config('yota.apps.edu', 'https://edu.siyota.or.id'), '/');
+        $eduSeminars = \Illuminate\Support\Facades\Cache::remember('hub_edu_free_seminars', 60, function () use ($eduBase) {
+            try {
+                $resp = \Illuminate\Support\Facades\Http::acceptJson()->timeout(3)->get($eduBase.'/api/public/free-seminars');
+
+                return $resp->successful() ? ($resp->json('data') ?? []) : [];
+            } catch (\Throwable $e) {
+                return [];
+            }
+        });
+
         return Inertia::render('Kegiatan', [
             'events' => $events,
+            'eduSeminars' => $eduSeminars,
+            'eduBaseUrl' => $eduBase,
         ]);
+    }
+
+    public function enrollEduSeminar(Request $request, string $productId): \Symfony\Component\HttpFoundation\Response|RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user !== null, 401);
+
+        $eduBase = rtrim((string) config('yota.apps.edu', 'https://edu.siyota.or.id'), '/');
+
+        try {
+            $resp = \Illuminate\Support\Facades\Http::withHeaders([
+                'X-Ecosystem-Key' => (string) env('ECOSYSTEM_SYNC_KEY', 'siyota-ecosystem-sync'),
+            ])
+                ->acceptJson()
+                ->timeout(8)
+                ->post($eduBase.'/api/public/free-seminars/enroll', [
+                    'product_id' => $productId,
+                    'core_user_id' => $user->core_user_id,
+                ]);
+
+            if ($resp->successful()) {
+                UserJourneyItem::firstOrCreate(
+                    [
+                        'core_user_id' => $user->core_user_id,
+                        'source_app' => 'edu',
+                        'title' => (string) $request->input('title', 'Seminar / Kelas Live Gratis YOTA EDU'),
+                    ],
+                    [
+                        'category' => 'Seminar & Kelas EDU',
+                        'description' => 'Terdaftar melalui gerbang YOTA HUB ke YOTA EDU.',
+                        'occurred_at' => now(),
+                    ]
+                );
+
+                $targetUrl = (string) ($resp->json('edu_url') ?? $eduBase.'/pembelajaran-saya');
+
+                if ($request->header('X-Inertia')) {
+                    return Inertia::location($targetUrl);
+                }
+
+                return redirect()->away($targetUrl);
+            }
+
+            return back()->with('flash_error', $resp->json('message') ?? 'Gagal mendaftar kelas ke YOTA EDU.');
+        } catch (\Throwable $e) {
+            return back()->with('flash_error', 'Tidak dapat terhubung ke server YOTA EDU saat ini.');
+        }
     }
 
     public function communities(Request $request): Response
