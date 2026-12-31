@@ -82,7 +82,17 @@ const studioForm = reactive({
     reg_fields: [],
     journey_steps: [],
     onboarding_config: { quiz_enabled: true, ice_breaking: 'Eksplorasi minat & peran', full_action: 'Daftar tunggu' },
-    attendance_config: { qr_enabled: true, geo_enabled: false, radius_m: 150 },
+    attendance_config: {
+        qr_enabled: true,
+        geo_enabled: true,
+        radius_m: 150,
+        manual_enabled: true,
+        privacy_checkin_only: true,
+        checkpoints: [
+            { title: '01 Check-in awal', method: 'Geotag · radius 150 m', window: '08.00–08.30 WIB', zone: 'Titik lokasi / zona ditetapkan admin' },
+            { title: '02 Check-out akhir', method: 'QR (scan peserta atau panitia)', window: '11.30–12.00 WIB', zone: 'Titik lokasi / zona ditetapkan admin' },
+        ],
+    },
     gamification_config: { xp_completion: 100, badge_name: 'Kontributor Aktif' },
     communication_config: { auto_email: true, announcement: '' },
     certificate_config: { enabled: true, min_attendance: 1 },
@@ -116,7 +126,17 @@ const openStudio = (prog) => {
         reg_fields: JSON.parse(JSON.stringify(prog.reg_fields || [])),
         journey_steps: [...(prog.journey_steps || [])],
         onboarding_config: { ...(prog.onboarding_config || { quiz_enabled: true, ice_breaking: '' }) },
-        attendance_config: { ...(prog.attendance_config || { qr_enabled: true, geo_enabled: false, radius_m: 150 }) },
+        attendance_config: JSON.parse(JSON.stringify(prog.attendance_config || {
+            qr_enabled: true,
+            geo_enabled: true,
+            radius_m: 150,
+            manual_enabled: true,
+            privacy_checkin_only: true,
+            checkpoints: [
+                { title: '01 Check-in awal', method: 'Geotag · radius 150 m', window: '08.00–08.30 WIB', zone: 'Titik lokasi / zona ditetapkan admin' },
+                { title: '02 Check-out akhir', method: 'QR (scan peserta atau panitia)', window: '11.30–12.00 WIB', zone: 'Titik lokasi / zona ditetapkan admin' },
+            ],
+        })),
         gamification_config: { ...(prog.gamification_config || { xp_completion: 100, badge_name: 'Kontributor Aktif' }) },
         communication_config: { ...(prog.communication_config || { auto_email: true, announcement: '' }) },
         certificate_config: { ...(prog.certificate_config || { enabled: true, min_attendance: 1 }) },
@@ -636,14 +656,103 @@ const activeFeatureCount = computed(() => props.featureToggles.filter((f) => f.i
                         </div>
                     </template>
 
+                    <template v-else-if="studioTab === 'attendance'">
+                        <div class="grid lg:grid-cols-[1.15fr_.85fr] gap-5 items-start">
+                            <!-- Left: Checkpoint kegiatan -->
+                            <div class="space-y-3.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div>
+                                        <h3 class="text-sm font-extrabold text-[#192D28]">Checkpoint kegiatan</h3>
+                                        <p class="text-[11px] text-[#64748B]">Jumlah checkpoint, metode, zona dan jendela waktu dipilih per program.</p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        @click="(studioForm.attendance_config.checkpoints ||= []).push({ title: `${String((studioForm.attendance_config.checkpoints?.length || 0) + 1).padStart(2, '0')} Checkpoint tambahan`, method: 'QR (scan peserta atau panitia)', window: '13.00–13.30 WIB', zone: 'Titik lokasi / zona ditetapkan admin' })"
+                                        class="px-2.5 py-1.5 rounded-[7px] border border-[#DCE3DF] hover:border-[#17644E] text-[11px] font-bold"
+                                    >
+                                        + Checkpoint
+                                    </button>
+                                </div>
+
+                                <div
+                                    v-for="(cp, idx) in (studioForm.attendance_config.checkpoints || [])"
+                                    :key="idx"
+                                    class="rounded-[10px] border border-[#DCE3DF] bg-[#FAFDFB] p-4 space-y-2.5 text-xs"
+                                >
+                                    <div class="flex items-center justify-between gap-2">
+                                        <input v-model="cp.title" class="font-extrabold text-[#153C34] bg-transparent border-b border-transparent focus:border-[#17644E] outline-none">
+                                        <button
+                                            v-if="(studioForm.attendance_config.checkpoints || []).length > 1"
+                                            type="button"
+                                            @click="studioForm.attendance_config.checkpoints.splice(idx, 1)"
+                                            class="text-rose-600 p-1"
+                                        >
+                                            <Trash2 class="w-3.5 h-3.5" />
+                                        </button>
+                                    </div>
+                                    <label class="block space-y-1">
+                                        <span class="text-[11px] text-[#64748B] font-semibold">Metode</span>
+                                        <select v-model="cp.method" class="w-full px-3 py-1.5 rounded-[7px] border border-[#DCE3DF] bg-white">
+                                            <option>Geotag · radius 150 m</option>
+                                            <option>QR (scan peserta atau panitia)</option>
+                                            <option>QR + Geotag</option>
+                                            <option>Manual beralasan</option>
+                                        </select>
+                                    </label>
+                                    <div class="grid sm:grid-cols-2 gap-2">
+                                        <label class="block space-y-1">
+                                            <span class="text-[11px] text-[#64748B] font-semibold">Jendela aktif</span>
+                                            <input v-model="cp.window" class="w-full px-3 py-1.5 rounded-[7px] border border-[#DCE3DF] bg-white">
+                                        </label>
+                                        <label class="block space-y-1">
+                                            <span class="text-[11px] text-[#64748B] font-semibold">Zona kegiatan</span>
+                                            <input v-model="cp.zone" class="w-full px-3 py-1.5 rounded-[7px] border border-[#DCE3DF] bg-white">
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right: Aturan validasi -->
+                            <div class="space-y-3">
+                                <h3 class="text-sm font-extrabold text-[#192D28]">Aturan validasi</h3>
+                                <label class="flex items-start justify-between gap-3 p-3.5 rounded-[10px] border border-[#DCE3DF] bg-white cursor-pointer text-xs">
+                                    <div>
+                                        <div class="font-bold text-[#192D28]">Waktu &amp; zona</div>
+                                        <div class="text-[11px] text-[#64748B]">Validasi server berdasarkan zona dan jendela program.</div>
+                                    </div>
+                                    <input type="checkbox" v-model="studioForm.attendance_config.geo_enabled" class="mt-1 accent-[#17644E]">
+                                </label>
+                                <label class="flex items-start justify-between gap-3 p-3.5 rounded-[10px] border border-[#DCE3DF] bg-white cursor-pointer text-xs">
+                                    <div>
+                                        <div class="font-bold text-[#192D28]">QR aman</div>
+                                        <div class="text-[11px] text-[#64748B]">Kode sekali pakai/bermasa aktif, cegah duplikasi.</div>
+                                    </div>
+                                    <input type="checkbox" v-model="studioForm.attendance_config.qr_enabled" class="mt-1 accent-[#17644E]">
+                                </label>
+                                <label class="flex items-start justify-between gap-3 p-3.5 rounded-[10px] border border-[#DCE3DF] bg-white cursor-pointer text-xs">
+                                    <div>
+                                        <div class="font-bold text-[#192D28]">Manual</div>
+                                        <div class="text-[11px] text-[#64748B]">Wajib alasan, petugas dan audit log.</div>
+                                    </div>
+                                    <input type="checkbox" v-model="studioForm.attendance_config.manual_enabled" class="mt-1 accent-[#17644E]">
+                                </label>
+                                <label class="flex items-start justify-between gap-3 p-3.5 rounded-[10px] border border-[#DCE3DF] bg-white cursor-pointer text-xs">
+                                    <div>
+                                        <div class="font-bold text-[#192D28]">Privasi lokasi</div>
+                                        <div class="text-[11px] text-[#64748B]">GPS hanya saat check-in, bukan pelacakan kontinu.</div>
+                                    </div>
+                                    <input type="checkbox" v-model="studioForm.attendance_config.privacy_checkin_only" class="mt-1 accent-[#17644E]">
+                                </label>
+                                <button type="button" @click="saveStudioConfig" class="w-full py-2.5 rounded-[8px] bg-[#17644E] hover:bg-[#114D3B] text-white text-xs font-semibold transition">
+                                    Simpan &amp; preview
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+
                     <template v-else>
                         <h3 class="text-sm font-bold uppercase">{{ studioTab }}</h3>
                         <p class="text-xs text-[#64748B]">Pengaturan modul <strong>{{ studioTab }}</strong> untuk program {{ activeProgram.title }}. Klik Simpan Konfigurasi di atas untuk menyimpan ke database.</p>
-                        <div v-if="studioTab === 'attendance'" class="grid sm:grid-cols-3 gap-3 text-xs">
-                            <label class="flex items-center gap-2 p-3 rounded-[8px] border border-[#DCE3DF]"><input type="checkbox" v-model="studioForm.attendance_config.qr_enabled"> Aktifkan QR Code</label>
-                            <label class="flex items-center gap-2 p-3 rounded-[8px] border border-[#DCE3DF]"><input type="checkbox" v-model="studioForm.attendance_config.geo_enabled"> Aktifkan Geotagging</label>
-                            <label class="p-3 rounded-[8px] border border-[#DCE3DF] space-y-1"><span>Radius GPS (meter)</span><input type="number" v-model.number="studioForm.attendance_config.radius_m" class="w-full px-2 py-1 border rounded"></label>
-                        </div>
                         <div v-if="studioTab === 'gamification'" class="grid sm:grid-cols-2 gap-3 text-xs">
                             <label class="p-3 rounded-[8px] border border-[#DCE3DF] space-y-1"><span>XP Penyelesaian</span><input type="number" v-model.number="studioForm.gamification_config.xp_completion" class="w-full px-2 py-1 border rounded"></label>
                             <label class="p-3 rounded-[8px] border border-[#DCE3DF] space-y-1"><span>Nama Badge Program</span><input v-model="studioForm.gamification_config.badge_name" class="w-full px-2 py-1 border rounded"></label>
