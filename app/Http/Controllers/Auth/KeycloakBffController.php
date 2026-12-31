@@ -132,6 +132,97 @@ class KeycloakBffController extends Controller
         return redirect()->route('hub.home')->with('flash_success', 'Akun berhasil dibuat dan tersinkronisasi ke SIYOTA Core SSO.');
     }
 
+    public function showForgotPassword(Request $request): HttpResponse
+    {
+        if ($request->user()) {
+            return redirect()->route('hub.home');
+        }
+
+        return Inertia::render('Auth/ForgotPassword');
+    }
+
+    public function sendForgotPassword(Request $request, YotaCoreClient $coreClient): RedirectResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email'],
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+        ]);
+
+        $result = $coreClient->sendForgotPassword(strtolower(trim($validated['email'])));
+
+        if (! ($result['ok'] ?? false)) {
+            return back()->withErrors(['email' => $result['message'] ?? 'Gagal mengirim tautan atur ulang kata sandi.']);
+        }
+
+        return back()->with('flash_success', $result['message'] ?? 'Jika email terdaftar, tautan atur ulang kata sandi telah dikirim.');
+    }
+
+    public function showResetPassword(Request $request, string $token): HttpResponse
+    {
+        return Inertia::render('Auth/ResetPassword', [
+            'token' => $token,
+            'email' => (string) $request->query('email', ''),
+        ]);
+    }
+
+    public function resetPassword(Request $request, YotaCoreClient $coreClient): RedirectResponse
+    {
+        $validated = $request->validate([
+            'token' => ['required', 'string'],
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'password.required' => 'Kata sandi baru wajib diisi.',
+            'password.min' => 'Kata sandi baru minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+        ]);
+
+        $result = $coreClient->resetPassword([
+            'token' => $validated['token'],
+            'email' => strtolower(trim($validated['email'])),
+            'password' => $validated['password'],
+            'password_confirmation' => $request->input('password_confirmation'),
+        ]);
+
+        if (! ($result['ok'] ?? false)) {
+            return back()->withErrors(['email' => $result['message'] ?? 'Tautan atur ulang kata sandi tidak valid atau sudah kedaluwarsa.']);
+        }
+
+        return redirect()->route('hub.login')->with('flash_success', 'Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru.');
+    }
+
+    public function changePassword(Request $request, YotaCoreClient $coreClient): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user !== null, 401);
+
+        $validated = $request->validate([
+            'current_password' => ['nullable', 'string'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'password.required' => 'Kata sandi baru wajib diisi.',
+            'password.min' => 'Kata sandi baru minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+        ]);
+
+        $result = $coreClient->changePassword([
+            'email' => $user->email,
+            'current_password' => $validated['current_password'] ?? null,
+            'password' => $validated['password'],
+            'password_confirmation' => $request->input('password_confirmation'),
+        ]);
+
+        if (! ($result['ok'] ?? false)) {
+            return back()->with('flash_error', $result['message'] ?? 'Gagal memperbarui kata sandi.');
+        }
+
+        return back()->with('flash_success', 'Kata sandi SIYOTA ID Anda berhasil diperbarui.');
+    }
+
     public function redirect(Request $request): RedirectResponse
     {
         $state = Str::random(40);

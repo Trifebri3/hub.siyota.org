@@ -123,4 +123,106 @@ class YotaCoreClient
             ];
         }
     }
+
+    /**
+     * Request a password reset link via YOTA Core.
+     *
+     * @return array{ok: bool, message?: string}
+     */
+    public function sendForgotPassword(string $email): array
+    {
+        try {
+            $response = Http::withHeaders([
+                'X-Ecosystem-Key' => (string) env('ECOSYSTEM_SYNC_KEY', 'siyota-ecosystem-sync'),
+            ])
+                ->acceptJson()
+                ->timeout(8)
+                ->post($this->baseUrl().'/sso/forgot-password', ['email' => $email]);
+
+            if ($response->successful()) {
+                return [
+                    'ok' => true,
+                    'message' => $response->json('message') ?? 'Tautan atur ulang kata sandi telah dikirim jika email terdaftar.',
+                ];
+            }
+
+            return [
+                'ok' => false,
+                'message' => $response->json('message') ?? 'Gagal memproses permintaan atur ulang kata sandi.',
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'ok' => false,
+                'message' => 'Tidak dapat terhubung ke server SIYOTA Core saat ini.',
+            ];
+        }
+    }
+
+    /**
+     * Reset password in YOTA Core using token.
+     *
+     * @return array{ok: bool, message?: string}
+     */
+    public function resetPassword(array $payload): array
+    {
+        try {
+            $response = Http::withHeaders([
+                'X-Ecosystem-Key' => (string) env('ECOSYSTEM_SYNC_KEY', 'siyota-ecosystem-sync'),
+            ])
+                ->acceptJson()
+                ->timeout(8)
+                ->post($this->baseUrl().'/sso/reset-password', $payload);
+
+            if ($response->successful()) {
+                return [
+                    'ok' => true,
+                    'message' => $response->json('message') ?? 'Kata sandi berhasil diperbarui.',
+                ];
+            }
+
+            return [
+                'ok' => false,
+                'message' => $response->json('message') ?? 'Tautan atur ulang kata sandi tidak valid atau sudah kedaluwarsa.',
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'ok' => false,
+                'message' => 'Tidak dapat terhubung ke server SIYOTA Core saat ini.',
+            ];
+        }
+    }
+
+    /**
+     * Change password in YOTA Core for authenticated user.
+     *
+     * @return array{ok: bool, message?: string}
+     */
+    public function changePassword(array $payload): array
+    {
+        try {
+            $response = Http::withHeaders([
+                'X-Ecosystem-Key' => (string) env('ECOSYSTEM_SYNC_KEY', 'siyota-ecosystem-sync'),
+            ])
+                ->acceptJson()
+                ->timeout(8)
+                ->post($this->baseUrl().'/sso/change-password', $payload);
+
+            if ($response->successful()) {
+                return [
+                    'ok' => true,
+                    'message' => $response->json('message') ?? 'Kata sandi berhasil diperbarui.',
+                ];
+            }
+
+            return [
+                'ok' => false,
+                'message' => $response->json('message') ?? 'Gagal memperbarui kata sandi.',
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'ok' => false,
+                'message' => 'Tidak dapat terhubung ke server SIYOTA Core saat ini.',
+            ];
+        }
+    }
 }

@@ -22,6 +22,11 @@ Route::get('/login', [KeycloakBffController::class, 'showLogin'])->name('hub.log
 Route::post('/login', [KeycloakBffController::class, 'loginStandard'])->name('hub.login.attempt');
 Route::get('/register', [KeycloakBffController::class, 'showRegister'])->name('hub.register');
 Route::post('/register', [KeycloakBffController::class, 'register'])->name('hub.register.store');
+Route::get('/forgot-password', [KeycloakBffController::class, 'showForgotPassword'])->name('hub.password.request');
+Route::post('/forgot-password', [KeycloakBffController::class, 'sendForgotPassword'])->name('hub.password.email');
+Route::get('/reset-password/{token}', [KeycloakBffController::class, 'showResetPassword'])->name('hub.password.reset');
+Route::post('/reset-password', [KeycloakBffController::class, 'resetPassword'])->name('hub.password.update');
+Route::post('/profil/password', [KeycloakBffController::class, 'changePassword'])->name('hub.password.change');
 Route::get('/auth/login', [KeycloakBffController::class, 'redirect'])->name('auth.login');
 Route::get('/auth/callback', [KeycloakBffController::class, 'callback'])->name('auth.callback');
 Route::post('/auth/backchannel-logout', [KeycloakBffController::class, 'backchannelLogout'])->name('auth.backchannel-logout');

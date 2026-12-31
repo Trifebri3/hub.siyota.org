@@ -1,10 +1,12 @@
 <script setup>
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { ArrowRight, KeyRound, Lock, Mail, ShieldCheck, UserPlus } from 'lucide-vue-next';
 
 defineProps({
     coreUrl: { type: String, default: '' },
 });
+
+const page = usePage();
 
 const form = useForm({
     email: '',
@@ -59,6 +61,10 @@ const submit = () => {
                 <div class="mb-6">
                     <h2 class="text-xl font-bold text-slate-900">Pilih Metode Masuk</h2>
                     <p class="mt-1 text-xs text-slate-500">Gunakan akun Google atau email & kata sandi SIYOTA ID Anda.</p>
+                </div>
+
+                <div v-if="page.props.flash?.success" class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">
+                    {{ page.props.flash.success }}
                 </div>
 
                 <!-- Login with Google -->
@@ -130,9 +136,9 @@ const submit = () => {
                         <KeyRound class="h-3.5 w-3.5" />
                         <span>Portal SSO SIYOTA Core</span>
                     </a>
-                    <a v-if="coreUrl" :href="`${coreUrl}/forgot-password`" class="font-semibold text-[#0f4734] hover:underline">
+                    <Link href="/forgot-password" class="font-semibold text-[#0f4734] hover:underline">
                         Lupa kata sandi?
-                    </a>
+                    </Link>
                 </div>
 
                 <div class="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-4 flex items-center justify-between gap-3">
