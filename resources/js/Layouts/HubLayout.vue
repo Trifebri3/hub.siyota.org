@@ -224,7 +224,7 @@ const signOut = () => router.post('/auth/logout');
 
                 <Link
                     v-if="isAdmin"
-                    :href="isAdminView ? '/' : '/admin/studio'"
+                    :href="isAdminView ? '/' : (user?.is_super_admin ? '/super-admin' : '/admin')"
                     class="inline-flex items-center gap-1.5 px-3 py-2 rounded-[8px] bg-[#163A35] hover:bg-[#17644E] text-white text-xs font-semibold transition shrink-0"
                 >
                     <SlidersHorizontal class="w-3.5 h-3.5" />

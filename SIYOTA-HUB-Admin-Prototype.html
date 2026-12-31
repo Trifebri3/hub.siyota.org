@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIYOTA Admin — YOTA HUB Management System (Prototype)</title>
+<style>
+:root{
+  --forest:#153C34;--forest-deep:#0F2C26;--green:#17644E;--green-soft:#E8F0EC;
+  --charcoal:#192D28;--slate:#475569;--muted:#64748B;--line:#DCE3DF;
+  --bg:#F4F6F5;--paper:#FFFFFF;--gold:#AF8950;--gold-soft:#F7F3EA;
+  --danger:#B91C1C;--danger-soft:#FEF2F2;--warn:#B45309;--warn-soft:#FFFBEB;
+  --radius:10px;--shadow:0 1px 3px rgba(15,44,38,.06),0 1px 2px rgba(15,44,38,.04);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--charcoal);font:400 13.5px/1.5 Inter,"Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+.ui-icon{width:16px;height:16px;display:inline-block;vertical-align:-.18em;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* Layout */
+.app{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100vh}
+.sidebar{background:var(--forest-deep);color:#E2EBE7;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;border-right:1px solid rgba(255,255,255,.08);z-index:40}
+.sb-brand{padding:16px 18px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:11px}
+.sb-mark{width:34px;height:34px;border-radius:8px;background:var(--green);color:#fff;font-weight:800;font-size:16px;display:grid;place-items:center;letter-spacing:-.04em;flex:none}
+.sb-title{font-weight:800;font-size:14px;color:#fff;letter-spacing:-.02em;line-height:1.15}
+.sb-sub{font-size:10.5px;color:#9BB5AB;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-top:2px}
+
+.sb-ws{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+.sb-ws-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#8BA89E;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.ws-pills{display:grid;grid-template-columns:1fr;gap:4px}
+.ws-pill{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:7px;border:1px solid transparent;background:rgba(255,255,255,.04);color:#CFE0D9;font-size:12px;font-weight:600;text-align:left;transition:.15s}
+.ws-pill:hover{background:rgba(255,255,255,.09);color:#fff}
+.ws-pill.active{background:var(--green);color:#fff;border-color:rgba(255,255,255,.18)}
+.ws-pill small{font-size:10px;opacity:.78;font-weight:500}
+
+.sb-nav{flex:1;overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:2px}
+.sb-section{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#8BA89E;padding:8px 10px 4px}
+.nav-item{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:8.5px 11px;border-radius:7px;border:0;background:transparent;color:#D1DFD9;font-size:13px;font-weight:600;text-align:left;width:100%;transition:.14s}
+.nav-item:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav-item.active{background:#214F43;color:#fff;box-shadow:inset 3px 0 0 var(--gold)}
+.nav-left{display:flex;align-items:center;gap:9px;min-width:0}
+.nav-badge{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.12);color:#E5EFEA}
+
+.sb-footer{padding:12px 14px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#9BB5AB;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sb-user strong{display:block;color:#fff;font-size:12px}
+
+/* Main */
+.main-wrap{display:flex;flex-direction:column;min-width:0}
+.topbar{background:var(--paper);border-bottom:1px solid var(--line);padding:10px 24px;display:flex;align-items:center;justify-content:space-between;gap:14px;position:sticky;top:0;z-index:30}
+.tb-left{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.menu-btn{display:none;border:1px solid var(--line);background:#fff;border-radius:7px;padding:7px;color:var(--charcoal)}
+.search-box{position:relative;flex:1;max-width:420px}
+.search-box input{width:100%;padding:7.5px 12px 7.5px 34px;border:1px solid var(--line);border-radius:8px;background:#F8FAF9;font-size:12.5px;outline:none;transition:.15s}
+.search-box input:focus{background:#fff;border-color:var(--green);box-shadow:0 0 0 3px rgba(23,100,78,.1)}
+.search-box .ui-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.tb-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.url-chip{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;background:#F1F5F3;border:1px solid var(--line);color:var(--forest);padding:5px 9px;border-radius:6px;font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 13px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--charcoal);font-size:12.5px;font-weight:600;transition:.14s;white-space:nowrap}
+.btn:hover{border-color:#94A3B8;background:#F8FAFC}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+.btn.primary:hover{background:#114D3B;border-color:#114D3B}
+.btn.dark{background:var(--forest);border-color:var(--forest);color:#fff}
+.btn.sm{padding:5px 10px;font-size:11.5px}
+.btn.danger{color:var(--danger);border-color:#FECACA;background:#fff}
+.btn.danger:hover{background:var(--danger-soft)}
+
+.content{padding:22px 24px 40px;max-width:1360px;width:100%;margin:0 auto;display:grid;gap:18px}
+.proto-note{background:#FFFDF7;border:1px solid #E5D7B8;color:#6E5324;border-radius:8px;padding:8px 13px;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+
+/* Cards & Grids */
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.breadcrumb{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:3px}
+.page-head h1{font-size:22px;font-weight:800;letter-spacing:-.03em;color:var(--charcoal)}
+.page-head p{font-size:13px;color:var(--muted);margin-top:2px}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.kpi-label{font-size:11.5px;font-weight:600;color:var(--muted)}
+.kpi-val{font-size:26px;font-weight:800;letter-spacing:-.03em;color:var(--forest);margin:4px 0 2px}
+.kpi-delta{font-size:11px;font-weight:600;color:var(--green)}
+
+.grid-2{display:grid;grid-template-columns:1.25fr .95fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.card-head h2{font-size:15px;font-weight:700;letter-spacing:-.02em}
+.card-head small{font-size:11.5px;color:var(--muted)}
+
+/* Progress bars */
+.perf-list{display:grid;gap:12px}
+.perf-row{display:grid;gap:5px}
+.perf-top{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600}
+.bar{height:8px;background:#E6ECE9;border-radius:99px;overflow:hidden}
+.bar > span{display:block;height:100%;background:var(--green);border-radius:99px}
+
+/* Tables */
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:9px;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:12.5px;text-align:left}
+th{background:#F8FAF9;color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid #EEF2F0;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tr:hover td{background:#FAFDFB}
+
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2.5px 8px;border-radius:6px;font-size:11px;font-weight:700;white-space:nowrap}
+.b-green{background:var(--green-soft);color:var(--green)}
+.b-gold{background:var(--gold-soft);color:#8A6732}
+.b-slate{background:#F1F5F9;color:var(--slate)}
+.b-warn{background:var(--warn-soft);color:var(--warn)}
+.b-danger{background:var(--danger-soft);color:var(--danger)}
+
+/* Studio Layout */
+.studio-banner{background:var(--forest);color:#fff;border-radius:12px;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.studio-banner h2{font-size:19px;font-weight:800;letter-spacing:-.02em;margin:3px 0}
+.studio-banner p{font-size:12px;color:#C8DAD3}
+.studio-tabs{display:flex;gap:6px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);padding:8px;border-radius:10px}
+.studio-tab{padding:6.5px 11px;border-radius:7px;border:1px solid transparent;background:transparent;font-size:12px;font-weight:600;color:var(--slate);transition:.14s}
+.studio-tab:hover{background:#F1F5F3;color:var(--forest)}
+.studio-tab.active{background:var(--forest);color:#fff}
+
+/* Toggle switch */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.switch{position:relative;width:40px;height:22px;border-radius:99px;background:#CBD5E1;border:0;transition:.18s;flex:none}
+.switch.on{background:var(--green)}
+.switch:after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.18s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.switch.on:after{left:20px}
+
+/* Toolbar & Bulk */
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.input,select.input{padding:7px 11px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:12.5px}
+
+/* User Mode preview */
+.user-preview-banner{background:var(--gold-soft);border:1px solid #DFCCA6;color:#6E5324;border-radius:10px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* Modal */
+dialog{border:1px solid var(--line);border-radius:12px;padding:0;max-width:520px;width:calc(100% - 28px);box-shadow:0 20px 60px rgba(15,44,38,.25)}
+dialog::backdrop{background:rgba(15,44,38,.55);backdrop-filter:blur(2px)}
+.dlg-head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.dlg-body{padding:18px;display:grid;gap:12px}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--forest);color:#fff;padding:10px 16px;border-radius:8px;font-size:12.5px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.2);z-index:100;display:none}
+
+@media(max-width:960px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:-265px;transition:left .2s;width:252px}
+  .sidebar.open{left:0}
+  .menu-btn{display:inline-flex}
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid-2,.grid-3{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+  .topbar{padding:10px 14px}
+  .content{padding:16px 14px 32px}
+  .url-chip{display:none}
+  .kpi-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-brand">
+      <div class="sb-mark">Y.</div>
+      <div>
+        <div class="sb-title">SIYOTA / HUB</div>
+        <div class="sb-sub">Management System</div>
+      </div>
+    </div>
+
+    <div class="sb-ws">
+      <div class="sb-ws-label">
+        <span>Workspace</span>
+        <span id="roleTag">Super Admin</span>
+      </div>
+      <div class="ws-pills">
+        <button type="button" class="ws-pill active" data-role="super_admin">
+          <span>Super Admin</span><small>Global</small>
+        </button>
+        <button type="button" class="ws-pill" data-role="admin">
+          <span>Admin</span><small>Program</small>
+        </button>
+        <button type="button" class="ws-pill" data-role="user">
+          <span>User Mode</span><small>Peserta</small>
+        </button>
+      </div>
+    </div>
+
+    <nav class="sb-nav" id="sbNav" aria-label="Navigasi Administrator"></nav>
+
+    <div class="sb-footer">
+      <div class="sb-user">
+        <strong>Tri Febriansah</strong>
+        <span>trifebriansah321@gmail.com</span>
+      </div>
+      <span class="badge b-gold" id="sbBadge">ROOT</span>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="tb-left">
+        <button type="button" class="menu-btn" id="menuBtn" aria-label="Buka menu">
+          <svg class="ui-icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="search-box">
+          <svg class="ui-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="globalSearch" type="search" placeholder="Cari program, peserta, atau pengaturan...">
+        </div>
+      </div>
+      <div class="tb-right">
+        <span class="url-chip" id="urlChip">hub.siyota.or.id/super-admin/</span>
+        <button type="button" class="btn sm" id="quickActionBtn">+ Aksi Cepat</button>
+      </div>
+    </header>
+
+    <main class="content" id="mainContent"></main>
+  </div>
+</div>
+
+<dialog id="modal">
+  <div class="dlg-head">
+    <span id="modalTitle">Detail</span>
+    <button type="button" class="btn sm" onclick="closeModal()">Tutup</button>
+  </div>
+  <div class="dlg-body" id="modalBody"></div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const ICONS = {
+  LayoutDashboard: '<svg class="ui-icon" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>',
+  Layers: '<svg class="ui-icon" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>',
+  Users: '<svg class="ui-icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  Sparkles: '<svg class="ui-icon" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/></svg>',
+  FileText: '<svg class="ui-icon" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>',
+  BarChart: '<svg class="ui-icon" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>',
+  Shield: '<svg class="ui-icon" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>',
+  Settings: '<svg class="ui-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  Check: '<svg class="ui-icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
+  Sliders: '<svg class="ui-icon" viewBox="0 0 24 24"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></svg>'
+};
+
+const MENUS = [
+  { id: 'overview', label: 'Overview', icon: 'LayoutDashboard', roles: ['super_admin', 'admin'] },
+  { id: 'programs', label: 'Programs', icon: 'Layers', badge: '12', roles: ['super_admin', 'admin'] },
+  { id: 'people', label: 'People', icon: 'Users', badge: '1,248', roles: ['super_admin', 'admin'] },
+  { id: 'experience', label: 'Experience', icon: 'Sparkles', roles: ['super_admin'] },
+  { id: 'content', label: 'Content', icon: 'FileText', roles: ['super_admin', 'admin'] },
+  { id: 'analytics', label: 'Analytics', icon: 'BarChart', roles: ['super_admin', 'admin'] },
+  { id: 'access', label: 'Access Control', icon: 'Shield', roles: ['super_admin'] },
+  { id: 'system', label: 'System Settings', icon: 'Settings', roles: ['super_admin'] }
+];
+
+const STUDIO_TABS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'setup', label: 'Program Setup' },
+  { id: 'registration', label: 'Registration' },
+  { id: 'selection', label: 'Selection' },
+  { id: 'participants', label: 'Participants' },
+  { id: 'journey', label: 'Journey Builder' },
+  { id: 'onboarding', label: 'Onboarding' },
+  { id: 'attendance', label: 'Attendance' },
+  { id: 'gamification', label: 'Gamification' },
+  { id: 'communication', label: 'Communication' },
+  { id: 'reports', label: 'Reports' },
+  { id: 'team', label: 'Team Access' }
+];
+
+const state = {
+  role: 'super_admin',
+  menu: 'overview',
+  studioProgramId: null,
+  studioTab: 'overview',
+  search: '',
+  selectedParticipants: new Set(),
+  programs: [
+    { id: 'siaga-anak', name: 'YOTA Siaga Bencana Anak', division: 'Disaster Resilience', phase: 'Fase persiapan', status: 'Draft', quota: 120, applicants: 84, completion: 78, selectionMode: 'Multi-tahap', assignedToAdmin: true },
+    { id: 'youth-dev', name: 'Youth Leadership Camp 2027', division: 'Youth Development', phase: 'Berjalan', status: 'Published', quota: 80, applicants: 142, completion: 85, selectionMode: 'Manual Review', assignedToAdmin: true },
+    { id: 'green-action', name: 'Aksi Konservasi Hulu Citarum', division: 'Environmental Conservation', phase: 'Open Recruitment', status: 'Published', quota: 150, applicants: 96, completion: 74, selectionMode: 'Langsung lolos', assignedToAdmin: false },
+    { id: 'desa-digital', name: 'Pendampingan Komunitas Desa', division: 'Community Empowerment', phase: 'Evaluasi', status: 'Published', quota: 60, applicants: 64, completion: 62, selectionMode: 'Manual Review', assignedToAdmin: true }
+  ],
+  participants: [
+    { id: 'P-01', name: 'Nadia Kusuma', email: 'nadia.k@example.id', program: 'YOTA Siaga Bencana Anak', region: 'Bandung', stage: 'Seleksi Tahap 1', status: 'Pending' },
+    { id: 'P-02', name: 'Rizky Pratama', email: 'rizky.p@example.id', program: 'YOTA Siaga Bencana Anak', region: 'Cimahi', stage: 'Onboarding', status: 'Approved' },
+    { id: 'P-03', name: 'Siti Aminah', email: 'siti.a@example.id', program: 'Youth Leadership Camp 2027', region: 'Garut', stage: 'Aktif', status: 'Approved' },
+    { id: 'P-04', name: 'Bagas Wijaya', email: 'bagas.w@example.id', program: 'Aksi Konservasi Hulu Citarum', region: 'Sumedang', stage: 'Verifikasi', status: 'Pending' },
+    { id: 'P-05', name: 'Dina Larasati', email: 'dina.l@example.id', program: 'Pendampingan Komunitas Desa', region: 'Bandung Barat', stage: 'Selesai', status: 'Graduated' }
+  ],
+  features: [
+    { key: 'volunteer_reg', name: 'Volunteer Registration', desc: 'Pendaftaran relawan publik & seleksi bertahap', on: true },
+    { key: 'event_reg', name: 'Event Registration', desc: 'Pendaftaran webinar, seminar, dan lokakarya', on: true },
+    { key: 'gamification', name: 'Gamification', desc: 'Sistem XP, level kontributor, dan misi harian', on: true },
+    { key: 'leaderboard', name: 'Leaderboard', desc: 'Papan peringkat partisipasi komunitas', on: false },
+    { key: 'merchandise', name: 'Merchandise Redemption', desc: 'Penukaran poin dengan merchandise resmi', on: true },
+    { key: 'qr_attendance', name: 'QR Attendance', desc: 'Presensi kegiatan via pemindaian QR Code', on: true },
+    { key: 'geo_attendance', name: 'Geolocation Attendance', desc: 'Validasi radius GPS lokasi kegiatan', on: true },
+    { key: 'digital_cert', name: 'Digital Certificate', desc: 'Penerbitan sertifikat & kredensial terverifikasi', on: true },
+    { key: 'public_portfolio', name: 'Public Portfolio', desc: 'Rekam jejak karya publik Sobat YOTA', on: true },
+    { key: 'ai_reco', name: 'AI Recommendations', desc: 'Rekomendasi peluang sesuai minat pengguna', on: false }
+  ],
+  regFields: [
+    { label: 'Nama Lengkap', type: 'Sync SIYOTA ID', required: true },
+    { label: 'Domisili Kecamatan / Kota', type: 'Short Text', required: true },
+    { label: 'Ketersediaan Waktu Lapangan', type: 'Single Choice', required: true },
+    { label: 'Dokumen CV / Portofolio', type: 'File PDF', required: false }
+  ],
+  banners: [
+    { id: 'B1', title: 'YOTA Jaga Bencana Anak 2026', placement: 'Beranda HUB & siyota.or.id', active: true },
+    { id: 'B2', title: 'Challenge Green Action Quest', placement: 'Challenge Arena', active: true }
+  ],
+  admins: [
+    { name: 'Tri Febriansah', email: 'trifebriansah321@gmail.com', role: 'Super Admin', scope: 'Seluruh Ekosistem (Global)', status: 'Active' },
+    { name: 'Raka Mahendra', email: 'raka.m@siyota.or.id', role: 'Admin Program', scope: 'Disaster Resilience & Youth Dev', status: 'Active' },
+    { name: 'Aulia Putri', email: 'aulia.p@siyota.or.id', role: 'Admin Konten', scope: 'Content, Banner & FAQ', status: 'Active' }
+  ],
+  audits: [
+    { time: '10 menit lalu', actor: 'Tri Febriansah', action: 'Mengaktifkan QR Attendance pada Global Feature Control' },
+    { time: '1 jam lalu', actor: 'Raka Mahendra', action: 'Memperbarui kuota YOTA Siaga Bencana Anak menjadi 120' },
+    { time: '3 jam lalu', actor: 'System', action: 'Sinkronisasi profil SIYOTA ID untuk 14 pendaftar baru' }
+  ]
+};
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { el.style.display = 'none'; }, 2600);
+}
+
+function openModal(title, html) {
+  $('modalTitle').textContent = title;
+  $('modalBody').innerHTML = html;
+  $('modal').showModal();
+}
+function closeModal() {
+  $('modal').close();
+}
+
+function setRole(role) {
+  state.role = role;
+  state.studioProgramId = null;
+  document.querySelectorAll('.ws-pill').forEach((b) => b.classList.toggle('active', b.dataset.role === role));
+  $('roleTag').textContent = role === 'super_admin' ? 'Super Admin' : role === 'admin' ? 'Admin' : 'User Mode';
+  $('sbBadge').textContent = role === 'super_admin' ? 'ROOT' : role === 'admin' ? 'STAFF' : 'USER';
+  $('urlChip').textContent = role === 'super_admin'
+    ? 'hub.siyota.or.id/super-admin/'
+    : role === 'admin'
+      ? 'hub.siyota.or.id/admin/'
+      : 'hub.siyota.or.id/app/';
+
+  const allowedMenus = MENUS.filter((m) => m.roles.includes(role));
+  if (role !== 'user' && !allowedMenus.some((m) => m.id === state.menu)) {
+    state.menu = 'overview';
+  }
+  renderSidebar();
+  renderMain();
+  toast('Workspace beralih ke ' + $('roleTag').textContent);
+}
+
+function renderSidebar() {
+  const nav = $('sbNav');
+  if (state.role === 'user') {
+    nav.innerHTML = '<div class="sb-section">Personal Workspace</div>' +
+      ['Jelajah Kegiatan', 'Misi Saya', 'Ruang Karya', 'Peta Petualangan', 'Tiket Saya'].map((lbl, idx) =>
+        `<button type="button" class="nav-item ${idx === 0 ? 'active' : ''}" onclick="toast('Simulasi menu peserta: ${lbl}')"><span class="nav-left">${ICONS.Sparkles}<span>${lbl}</span></span></button>`
+      ).join('') +
+      '<div class="sb-section">Kontrol Akun</div>' +
+      '<button type="button" class="nav-item" onclick="setRole(\'super_admin\')"><span class="nav-left">' + ICONS.Shield + '<span>Kembali ke Super Admin</span></span></button>';
+    return;
+  }
+
+  const visible = MENUS.filter((m) => m.roles.includes(state.role));
+  nav.innerHTML = '<div class="sb-section">Workspace Menu (' + (state.role === 'super_admin' ? '8 Modul' : 'Terbatas') + ')</div>' +
+    visible.map((m) => `
+      <button type="button" class="nav-item ${state.menu === m.id ? 'active' : ''}" data-menu="${m.id}">
+        <span class="nav-left">${ICONS[m.icon]}<span>${m.label}</span></span>
+        ${m.badge ? `<span class="nav-badge">${m.badge}</span>` : ''}
+      </button>
+    `).join('');
+}
+
+function visiblePrograms() {
+  const q = state.search.trim().toLowerCase();
+  return state.programs.filter((p) => {
+    if (state.role === 'admin' && !p.assignedToAdmin) return false;
+    if (!q) return true;
+    return p.name.toLowerCase().includes(q) || p.division.toLowerCase().includes(q);
+  });
+}
+
+function visibleParticipants() {
+  const q = state.search.trim().toLowerCase();
+  return state.participants.filter((p) => {
+    if (state.role === 'admin') {
+      const prog = state.programs.find((x) => x.name === p.program);
+      if (prog && !prog.assignedToAdmin) return false;
+    }
+    if (!q) return true;
+    return p.name.toLowerCase().includes(q) || p.program.toLowerCase().includes(q) || p.region.toLowerCase().includes(q);
+  });
+}
+
+function renderMain() {
+  const el = $('mainContent');
+  const note = `<div class="proto-note">
+    <span><strong>Prototype Interaktif SIYOTA Admin</strong> — Coba ganti role di sidebar (Super Admin / Admin / User Mode) dan buka Program Management Studio.</span>
+    <span class="badge b-slate">Data Simulasi</span>
+  </div>`;
+
+  if (state.role === 'user') {
+    el.innerHTML = note + renderUserMode();
+    return;
+  }
+  if (state.menu === 'programs' && state.studioProgramId) {
+    el.innerHTML = note + renderStudio();
+    return;
+  }
+
+  const views = {
+    overview: renderOverview,
+    programs: renderPrograms,
+    people: renderPeople,
+    experience: renderExperience,
+    content: renderContent,
+    analytics: renderAnalytics,
+    access: renderAccess,
+    system: renderSystem
+  };
+  el.innerHTML = note + (views[state.menu] ? views[state.menu]() : renderOverview());
+}
+
+function renderUserMode() {
+  return `
+    <div class="user-preview-banner">
+      <div>
+        <strong>Anda sedang berada di Personal Workspace (User Mode)</strong>
+        <div style="font-size:12px">Seluruh tombol edit admin, database peserta lain, dan persetujuan seleksi dinonaktifkan sesuai otorisasi backend.</div>
+      </div>
+      <button type="button" class="btn dark sm" onclick="setRole('super_admin')">Switch ke Super Admin</button>
+    </div>
+    <div class="page-head">
+      <div>
+        <div class="breadcrumb">Personal Workspace / Beranda</div>
+        <h1>Halo, Tri Febriansah</h1>
+        <p>Jelajahi kegiatan, selesaikan misi harian, dan kumpulkan rekam jejak kontribusimu.</p>
+      </div>
+    </div>
+    <div class="grid-3">
+      ${state.programs.filter((p) => p.status === 'Published').map((p) => `
+        <div class="card" style="display:grid;gap:10px">
+          <span class="badge b-green" style="width:fit-content">${esc(p.division)}</span>
+          <h3 style="font-size:16px">${esc(p.name)}</h3>
+          <p style="font-size:12px;color:var(--muted)">Fase: ${esc(p.phase)} · Kuota ${p.quota} peserta</p>
+          <button type="button" class="btn primary sm" onclick="toast('Mendaftar sebagai peserta biasa pada ${esc(p.name)}')">Daftar Kegiatan</button>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderOverview() {
+  const pending = visibleParticipants().filter((p) => p.status === 'Pending');
+  const progs = visiblePrograms();
+  return `
+    <div class="page-head">
+      <div>
+        <div class="breadcrumb">${state.role === 'super_admin' ? 'Organization / Global' : 'Program Scope / Assigned'}</div>
+        <h1>Overview</h1>
+        <p>${state.role === 'super_admin' ? 'Organization-wide monitoring seluruh aktivitas YOTA HUB' : 'Monitoring program yang ditugaskan kepada Admin'}</p>
+      </div>
+      <button type="button" class="btn primary" onclick="openStudio('siaga-anak')">Buka Program Studio</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="card"><div class="kpi-label">Active programs</div><div class="kpi-val">${state.role === 'super_admin' ? '12' : progs.length}</div><div class="kpi-delta">+2 bulan ini</div></div>
+      <div class="card"><div class="kpi-label">Participants</div><div class="kpi-val">${state.role === 'super_admin' ? '1,248' : '290'}</div><div class="kpi-delta">Tersinkron SIYOTA ID</div></div>
+      <div class="card"><div class="kpi-label">Pending review</div><div class="kpi-val">${state.role === 'super_admin' ? '48' : pending.length}</div><div class="kpi-delta">Butuh verifikasi</div></div>
+      <div class="card"><div class="kpi-label">Completion</div><div class="kpi-val">84%</div><div class="kpi-delta">Rata-rata nasional</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <h2>Program performance</h2>
+          <small>Tingkat penyelesaian &amp; keterlibatan</small>
+        </div>
+        <div class="perf-list">
+          <div class="perf-row"><div class="perf-top"><span>Youth Development</span><span>85%</span></div><div class="bar"><span style="width:85%"></span></div></div>
+          <div class="perf-row"><div class="perf-top"><span>Community Empowerment</span><span>62%</span></div><div class="bar"><span style="width:62%"></span></div></div>
+          <div class="perf-row"><div class="perf-top"><span>Environmental Conservation</span><span>74%</span></div><div class="bar"><span style="width:74%"></span></div></div>
+          <div class="perf-row"><div class="perf-top"><span>Disaster Resilience (Siaga)</span><span>78%</span></div><div class="bar"><span style="width:78%"></span></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Antrian Review (${pending.length})</h2>
+          <button type="button" class="btn sm" onclick="goMenu('people')">Lihat semua</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Peserta</th><th>Program</th><th>Aksi</th></tr></thead>
+            <tbody>
+              ${pending.length ? pending.map((p) => `
+                <tr>
+                  <td><strong>${esc(p.name)}</strong><br><small style="color:var(--muted)">${esc(p.region)}</small></td>
+                  <td>${esc(p.program)}</td>
+                  <td><button type="button" class="btn primary sm" onclick="approveParticipant('${p.id}')">Loloskan</button></td>
+                </tr>
+              `).join('') : '<tr><td colspan="3" style="text-align:center;color:var(--muted)">Semua pengajuan sudah direview.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderPrograms() {
+  const progs = visiblePrograms();
+  return `
+    <div class="page-head">
+      <div>
+        <div class="breadcrumb">Programs / Daftar Program</div>
+        <h1>Pengelolaan Program &amp; Kegiatan</h1>
+        <p>Klik <strong>Buka Studio</strong> untuk mengatur pendaftaran, seleksi, journey, presensi, hingga sertifikat dalam satu tempat.</p>
+      </div>
+      ${state.role === 'super_admin' ? '<button type="button" class="btn primary" onclick="showCreateProgram()">+ Buat Program Baru</button>' : '<span class="badge b-slate">Akses sesuai izin Super Admin</span>'}
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Nama Program</th><th>Divisi</th><th>Fase</th><th>Kuota / Pendaftar</th><th>Status</th><th>Aksi</th></tr>
+        </thead>
+        <tbody>
+          ${progs.map((p) => `
+            <tr>
+              <td><strong>${esc(p.name)}</strong><br><small style="color:var(--muted)">Seleksi: ${esc(p.selectionMode)}</small></td>
+              <td>${esc(p.division)}</td>
+              <td>${esc(p.phase)}</td>
+              <td>${p.applicants} / ${p.quota}</td>
+              <td><span class="badge ${p.status === 'Published' ? 'b-green' : 'b-gold'}">${esc(p.status)}</span></td>
+              <td><button type="button" class="btn primary sm" onclick="openStudio('${p.id}')">Buka Studio →</button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderStudio() {
+  const p = state.programs.find((x) => x.id === state.studioProgramId) || state.programs[0];
+  return `
+    <div class="page-head">
+      <div>
+        <div class="breadcrumb">Programs / Program Workspace</div>
+        <h1>Program Management Studio</h1>
+      </div>
+      <button type="button" class="btn" onclick="closeStudio()">← Kembali ke Daftar Program</button>
+    </div>
+
+    <div class="studio-banner">
+      <div>
+        <span class="badge b-gold">${esc(p.phase)} · ${esc(p.status)}</span>
+        <h2>${esc(p.name)}</h2>
+        <p>${esc(p.division)} · ${p.applicants} pendaftar dari kuota ${p.quota} · Mode seleksi: ${esc(p.selectionMode)}</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn sm" onclick="toggleProgramStatus('${p.id}')">${p.status === 'Published' ? 'Jadikan Draft' : 'Publish Program'}</button>
+        <button type="button" class="btn primary sm" onclick="toast('Perubahan konfigurasi studio tersimpan')">Simpan Pengaturan</button>
+      </div>
+    </div>
+
+    <div class="studio-tabs">
+      ${STUDIO_TABS.map((t) => `
+        <button type="button" class="studio-tab ${state.studioTab === t.id ? 'active' : ''}" onclick="setStudioTab('${t.id}')">${t.label}</button>
+      `).join('')}
+    </div>
+
+    <div class="card">${renderStudioTabBody(p)}</div>
+  `;
+}
+
+function renderStudioTabBody(p) {
+  const t = state.studioTab;
+  if (t === 'overview') {
+    return `
+      <div class="card-head"><h2>Ringkasan Program</h2><span class="badge b-green">${p.completion}% siap diluncurkan</span></div>
+      <div class="kpi-grid">
+        <div class="card"><div class="kpi-label">Pendaftar</div><div class="kpi-val">${p.applicants}</div></div>
+        <div class="card"><div class="kpi-label">Kuota</div><div class="kpi-val">${p.quota}</div></div>
+        <div class="card"><div class="kpi-label">Field Form</div><div class="kpi-val">${state.regFields.length}</div></div>
+        <div class="card"><div class="kpi-label">Mode Seleksi</div><div class="kpi-val" style="font-size:17px;margin-top:10px">${esc(p.selectionMode)}</div></div>
+      </div>
+    `;
+  }
+  if (t === 'registration') {
+    return `
+      <div class="card-head">
+        <div><h2>Registration — Form Builder &amp; Kuota</h2><small>Data diri dasar otomatis tersinkron dari profil SIYOTA ID</small></div>
+        <button type="button" class="btn primary sm" onclick="addRegField()">+ Tambah Pertanyaan</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Label Field</th><th>Tipe</th><th>Wajib</th></tr></thead>
+          <tbody>
+            ${state.regFields.map((f) => `
+              <tr><td><strong>${esc(f.label)}</strong></td><td><span class="badge b-slate">${esc(f.type)}</span></td><td>${f.required ? '<span class="badge b-green">Wajib</span>' : 'Opsional'}</td></tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+  if (t === 'selection') {
+    return `
+      <div class="card-head"><h2>Selection — Tahapan Seleksi</h2><small>Pilih mekanisme seleksi peserta tanpa coding</small></div>
+      <div style="display:grid;gap:10px;max-width:540px">
+        ${['Langsung lolos', 'Manual Review', 'Multi-tahap'].map((mode) => `
+          <label class="toggle-row" style="cursor:pointer">
+            <span><strong>${mode}</strong><br><small style="color:var(--muted)">${mode === 'Langsung lolos' ? 'Peserta otomatis diterima saat mendaftar.' : mode === 'Manual Review' ? 'Admin memeriksa berkas dan meloloskan peserta.' : 'Seleksi administrasi, wawancara, dan pembekalan.'}</small></span>
+            <input type="radio" name="selMode" ${p.selectionMode === mode ? 'checked' : ''} onchange="setSelectionMode('${p.id}','${mode}')">
+          </label>
+        `).join('')}
+      </div>
+    `;
+  }
+  if (t === 'participants') {
+    const list = state.participants.filter((x) => x.program === p.name);
+    return `
+      <div class="card-head"><h2>Database Peserta (${list.length})</h2><button type="button" class="btn sm" onclick="toast('Ekspor CSV peserta ${esc(p.name)} disiapkan')">Ekspor CSV</button></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Nama</th><th>Domisili</th><th>Tahap</th><th>Status</th></tr></thead>
+          <tbody>
+            ${list.length ? list.map((x) => `<tr><td><strong>${esc(x.name)}</strong></td><td>${esc(x.region)}</td><td>${esc(x.stage)}</td><td><span class="badge b-green">${esc(x.status)}</span></td></tr>`).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--muted)">Belum ada peserta di program ini.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+  const labels = {
+    setup: ['Program Setup', 'Identitas program, divisi, jadwal pelaksanaan, dan lokasi kegiatan.'],
+    journey: ['Journey Builder', 'Susun tahapan petualangan, misi harian, dan milestone kelulusan peserta.'],
+    onboarding: ['Onboarding & Ice Breaking', 'Kuis pengenalan dan ice breaking eksploratif (tidak dijadikan satu-satunya dasar seleksi).'],
+    attendance: ['Attendance (QR & Geotagging)', 'Atur jumlah check-in, radius GPS lokasi, dan rentang waktu presensi.'],
+    gamification: ['Gamification Rules', 'Atur reward XP, poin kontribusi, badge program, dan leaderboard opsional.'],
+    communication: ['Communication', 'Kirim pengumuman, notifikasi email, dan pembaruan jadwal kepada peserta.'],
+    reports: ['Reports & Certificates', 'Evaluasi survei peserta, penerbitan sertifikat digital, dan ekspor laporan.'],
+    team: ['Team Access', 'Kelola Project Officer dan pengelola program yang diizinkan mengakses studio ini.']
+  };
+  const info = labels[t] || ['Modul Studio', 'Konfigurasi modul program.'];
+  return `
+    <div class="card-head"><h2>${info[0]}</h2><span class="badge b-slate">Siap Dikonfigurasi</span></div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:14px">${info[1]}</p>
+    <button type="button" class="btn primary sm" onclick="toast('${info[0]} berhasil diperbarui')">Simpan Konfigurasi ${info[0]}</button>
+  `;
+}
+
+function renderPeople() {
+  const list = visibleParticipants();
+  return `
+    <div class="page-head">
+      <div>
+        <div class="breadcrumb">People / Database Peserta</div>
+        <h1>Peserta, Relawan &amp; Alumni</h1>
+        <p>Gunakan aksi massal (bulk action) untuk meloloskan atau mengekspor data peserta sekaligus.</p>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn" onclick="bulkApprove()">Loloskan Terpilih (${state.selectedParticipants.size})</button>
+        <button type="button" class="btn primary" onclick="toast('Ekspor data ${list.length} peserta ke CSV')">Ekspor Data</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="width:32px"></th><th>Nama</th><th>Program</th><th>Domisili</th><th>Tahap</th><th>Status</th><th>Detail</th></tr></thead>
+        <tbody>
+          ${list.map((p) => `
+            <tr>
+              <td><input type="checkbox" ${state.selectedParticipants.has(p.id) ? 'checked' : ''} onchange="toggleSelectParticipant('${p.id}', this.checked)"></td>
+              <td><strong>${esc(p.name)}</strong><br><small style="color:var(--muted)">${esc(p.email)}</small></td>
+              <td>${esc(p.program)}</td>
+              <td>${esc(p.region)}</td>
+              <td>${esc(p.stage)}</td>
+              <td><span class="badge ${p.status === 'Pending' ? 'b-warn' : 'b-green'}">${esc(p.status)}</span></td>
+              <td><button type="button" class="btn sm" onclick="showParticipant('${p.id}')">Lihat</button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderExperience() {
+  return `
+    <div class="page-head">
+      <div><div class="breadcrumb">Experience / Gamifikasi &amp; Onboarding</div><h1>Experience &amp; Rewards</h1><p>Kelola preset onboarding, aturan XP/badge, dan katalog merchandise (khusus Super Admin).</p></div>
+    </div>
+    <div class="grid-3">
+      <div class="card"><h3>Onboarding Presets</h3><p style="font-size:12.5px;color:var(--muted);margin:8px 0 12px">Template kuis pengenalan &amp; ice breaking eksploratif.</p><span class="badge b-green">4 Template Aktif</span></div>
+      <div class="card"><h3>XP &amp; Badge Rules</h3><p style="font-size:12.5px;color:var(--muted);margin:8px 0 12px">Standar perolehan XP misi harian, karya, dan Siaga.</p><span class="badge b-green">5 Jenjang Level</span></div>
+      <div class="card"><h3>Merchandise Catalog</h3><p style="font-size:12.5px;color:var(--muted);margin:8px 0 12px">Penukaran poin resmi ekosistem YOTA HUB.</p><span class="badge b-gold">6 Item Tersedia</span></div>
+    </div>
+  `;
+}
+
+function renderContent() {
+  return `
+    <div class="page-head">
+      <div><div class="breadcrumb">Content / Publikasi HUB</div><h1>Landing Page, Banner &amp; Pengumuman</h1><p>Kontrol konten yang tampil di hub.siyota.or.id dan siyota.or.id/hub.</p></div>
+      <button type="button" class="btn primary" onclick="toast('Tambah banner baru')">+ Tambah Banner</button>
+    </div>
+    <div style="display:grid;gap:10px">
+      ${state.banners.map((b) => `
+        <div class="toggle-row">
+          <div><strong>${esc(b.title)}</strong><br><small style="color:var(--muted)">Penempatan: ${esc(b.placement)}</small></div>
+          <button type="button" class="switch ${b.active ? 'on' : ''}" onclick="toggleBanner('${b.id}')" aria-label="Toggle banner"></button>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderAnalytics() {
+  return `
+    <div class="page-head">
+      <div><div class="breadcrumb">Analytics / Laporan</div><h1>Engagement &amp; Partisipasi</h1><p>Ringkasan metrik keterlibatan peserta lintas program.</p></div>
+      <button type="button" class="btn primary" onclick="toast('Laporan analitik PDF/CSV berhasil diunduh')">Unduh Laporan</button>
+    </div>
+    <div class="kpi-grid">
+      <div class="card"><div class="kpi-label">Tingkat Kehadiran</div><div class="kpi-val">91%</div><div class="kpi-delta">Check-in QR terverifikasi</div></div>
+      <div class="card"><div class="kpi-label">Penyelesaian Misi</div><div class="kpi-val">76%</div><div class="kpi-delta">Rata-rata mingguan</div></div>
+      <div class="card"><div class="kpi-label">Retensi Relawan</div><div class="kpi-val">68%</div><div class="kpi-delta">Mengikuti &gt; 1 program</div></div>
+      <div class="card"><div class="kpi-label">Skor Kepuasan</div><div class="kpi-val">4.8/5</div><div class="kpi-delta">Dari 412 responden</div></div>
+    </div>
+  `;
+}
+
+function renderAccess() {
+  return `
+    <div class="page-head">
+      <div><div class="breadcrumb">Access Control / Otorisasi</div><h1>Admin, Role &amp; Permission</h1><p>Atur pembagian tanggung jawab Admin per program, divisi, dan modul (backend-enforced).</p></div>
+      <button type="button" class="btn primary" onclick="toast('Form undang Admin baru')">+ Tambah Admin</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nama</th><th>Email SIYOTA ID</th><th>Role</th><th>Cakupan Izin</th><th>Status</th></tr></thead>
+        <tbody>
+          ${state.admins.map((a) => `
+            <tr><td><strong>${esc(a.name)}</strong></td><td>${esc(a.email)}</td><td><span class="badge ${a.role === 'Super Admin' ? 'b-gold' : 'b-green'}">${esc(a.role)}</span></td><td>${esc(a.scope)}</td><td><span class="badge b-green">${esc(a.status)}</span></td></tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Cakupan Ekosistem SIYOTA (Switch User Mode)</h2><small>Berlaku hanya untuk platform eksternal</small></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Platform</th><th>Jenis</th><th>Switch User Mode</th></tr></thead>
+          <tbody>
+            <tr><td><strong>SIYOTA Main (siyota.or.id)</strong></td><td>Eksternal</td><td><span class="badge b-green">Ya (fitur berakun)</span></td></tr>
+            <tr><td><strong>YOTA HUB (hub.siyota.or.id)</strong></td><td>Eksternal</td><td><span class="badge b-green">Ya</span></td></tr>
+            <tr><td><strong>YOTA EDU (edu.siyota.or.id)</strong></td><td>Eksternal</td><td><span class="badge b-green">Ya</span></td></tr>
+            <tr><td><strong>YOTA OS (os.siyota.or.id)</strong></td><td>Internal</td><td><span class="badge b-danger">Tidak</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+function renderSystem() {
+  const activeCount = state.features.filter((f) => f.on).length;
+  return `
+    <div class="page-head">
+      <div><div class="breadcrumb">System / Global Configuration</div><h1>Global Feature Control</h1><p>Aktifkan atau nonaktifkan fitur eksternal tanpa menghapus modulnya.</p></div>
+      <span class="badge b-green">${activeCount} / ${state.features.length} aktif</span>
+    </div>
+
+    <div class="grid-2">
+      <div style="display:grid;gap:8px">
+        ${state.features.map((f) => `
+          <div class="toggle-row">
+            <div><strong>${esc(f.name)}</strong><br><small style="color:var(--muted)">${esc(f.desc)}</small></div>
+            <button type="button" class="switch ${f.on ? 'on' : ''}" onclick="toggleFeature('${f.key}')" aria-label="Toggle ${esc(f.name)}"></button>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="card" style="height:fit-content">
+        <div class="card-head"><h2>Audit Trail Global</h2><small>Riwayat perubahan sistem</small></div>
+        <div style="display:grid;gap:10px">
+          ${state.audits.map((a) => `
+            <div style="border-bottom:1px solid #EEF2F0;padding-bottom:8px">
+              <div style="font-size:12.5px;font-weight:600">${esc(a.action)}</div>
+              <div style="font-size:11px;color:var(--muted)">${esc(a.actor)} · ${esc(a.time)}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// Actions
+window.goMenu = (id) => { state.menu = id; state.studioProgramId = null; renderSidebar(); renderMain(); };
+window.openStudio = (id) => { state.menu = 'programs'; state.studioProgramId = id; state.studioTab = 'overview'; renderSidebar(); renderMain(); };
+window.closeStudio = () => { state.studioProgramId = null; renderMain(); };
+window.setStudioTab = (tab) => { state.studioTab = tab; renderMain(); };
+window.toggleProgramStatus = (id) => {
+  const p = state.programs.find((x) => x.id === id);
+  if (!p) return;
+  p.status = p.status === 'Published' ? 'Draft' : 'Published';
+  renderMain();
+  toast('Status program diubah menjadi ' + p.status);
+};
+window.setSelectionMode = (id, mode) => {
+  const p = state.programs.find((x) => x.id === id);
+  if (p) { p.selectionMode = mode; renderMain(); toast('Mode seleksi: ' + mode); }
+};
+window.addRegField = () => {
+  state.regFields.push({ label: 'Motivasi Bergabung #' + (state.regFields.length + 1), type: 'Long Text', required: false });
+  renderMain();
+  toast('Pertanyaan baru ditambahkan ke form');
+};
+window.approveParticipant = (id) => {
+  const p = state.participants.find((x) => x.id === id);
+  if (p) { p.status = 'Approved'; p.stage = 'Onboarding'; renderMain(); toast(p.name + ' diloloskan ke Onboarding'); }
+};
+window.toggleSelectParticipant = (id, checked) => {
+  if (checked) state.selectedParticipants.add(id); else state.selectedParticipants.delete(id);
+  renderMain();
+};
+window.bulkApprove = () => {
+  if (!state.selectedParticipants.size) { toast('Pilih minimal 1 peserta terlebih dahulu'); return; }
+  state.participants.forEach((p) => { if (state.selectedParticipants.has(p.id)) p.status = 'Approved'; });
+  const count = state.selectedParticipants.size;
+  state.selectedParticipants.clear();
+  renderMain();
+  toast(count + ' peserta berhasil diloloskan secara massal');
+};
+window.showParticipant = (id) => {
+  const p = state.participants.find((x) => x.id === id);
+  if (!p) return;
+  openModal('Detail Peserta', `
+    <div><strong>${esc(p.name)}</strong><br><small style="color:var(--muted)">${esc(p.email)} · ${esc(p.region)}</small></div>
+    <div>Program: <strong>${esc(p.program)}</strong></div>
+    <div>Tahap: <span class="badge b-slate">${esc(p.stage)}</span> · Status: <span class="badge b-green">${esc(p.status)}</span></div>
+  `);
+};
+window.toggleFeature = (key) => {
+  const f = state.features.find((x) => x.key === key);
+  if (!f) return;
+  f.on = !f.on;
+  state.audits.unshift({ time: 'Baru saja', actor: 'Tri Febriansah', action: (f.on ? 'Mengaktifkan ' : 'Menonaktifkan ') + f.name });
+  renderMain();
+  toast(f.name + (f.on ? ' diaktifkan' : ' dinonaktifkan'));
+};
+window.toggleBanner = (id) => {
+  const b = state.banners.find((x) => x.id === id);
+  if (b) { b.active = !b.active; renderMain(); toast('Status banner diperbarui'); }
+};
+window.showCreateProgram = () => {
+  openModal('Buat Program Baru', `
+    <label>Nama Program<br><input id="newProgName" class="input" style="width:100%;margin-top:4px" placeholder="Contoh: YOTA Green Camp 2027"></label>
+    <label>Divisi<br><input id="newProgDiv" class="input" style="width:100%;margin-top:4px" value="Youth Development"></label>
+    <button type="button" class="btn primary" onclick="createProgram()">Simpan &amp; Buka Studio</button>
+  `);
+};
+window.createProgram = () => {
+  const name = $('newProgName').value.trim();
+  if (!name) return;
+  const id = 'prog-' + Date.now();
+  state.programs.unshift({ id, name, division: $('newProgDiv').value.trim() || 'Youth Development', phase: 'Fase persiapan', status: 'Draft', quota: 100, applicants: 0, completion: 20, selectionMode: 'Manual Review', assignedToAdmin: true });
+  closeModal();
+  openStudio(id);
+  toast('Program baru dibuat');
+};
+
+// Event listeners
+document.addEventListener('click', (e) => {
+  const roleBtn = e.target.closest('[data-role]');
+  if (roleBtn) { setRole(roleBtn.dataset.role); return; }
+  const menuBtn = e.target.closest('[data-menu]');
+  if (menuBtn) {
+    state.menu = menuBtn.dataset.menu;
+    state.studioProgramId = null;
+    $('sidebar').classList.remove('open');
+    renderSidebar();
+    renderMain();
+  }
+});
+$('menuBtn').addEventListener('click', () => $('sidebar').classList.toggle('open'));
+$('globalSearch').addEventListener('input', (e) => { state.search = e.target.value; renderMain(); });
+$('quickActionBtn').addEventListener('click', () => {
+  openModal('Aksi Cepat Administrator', `
+    <button type="button" class="btn primary" onclick="closeModal();openStudio('siaga-anak')">Buka Studio: YOTA Siaga Bencana Anak</button>
+    <button type="button" class="btn" onclick="closeModal();goMenu('people')">Review Antrian Peserta</button>
+    ${state.role === 'super_admin' ? '<button type="button" class="btn" onclick="closeModal();goMenu(\'system\')">Global Feature Control</button>' : ''}
+  `);
+});
+
+renderSidebar();
+renderMain();
+</script>
+</body>
+</html>

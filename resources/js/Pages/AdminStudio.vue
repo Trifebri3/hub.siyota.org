@@ -1,15 +1,144 @@
 <script setup>
+import { computed, reactive, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
-import HubLayout from '../Layouts/HubLayout.vue';
-import { Megaphone, Plus, Target, Trash2 } from 'lucide-vue-next';
+import AdminLayout from '@/Layouts/AdminLayout.vue';
+import { CheckCircle2, Plus, SlidersHorizontal, Trash2, X } from 'lucide-vue-next';
 
-defineProps({
-    banners: Array,
-    missions: Array,
+const props = defineProps({
+    workspaceMode: { type: String, default: 'super_admin' },
+    stats: { type: Object, default: () => ({}) },
+    programs: { type: Array, default: () => [] },
+    applications: { type: Array, default: () => [] },
+    hubUsers: { type: Array, default: () => [] },
+    banners: { type: Array, default: () => [] },
+    missions: { type: Array, default: () => [] },
+    featureToggles: { type: Array, default: () => [] },
+    auditLogs: { type: Array, default: () => [] },
 });
 
+const activeMenu = ref('overview');
+const workspacePreview = ref(props.workspaceMode);
+const searchQuery = ref('');
+const studioProgramId = ref(null);
+const studioTab = ref('overview');
+const selectedIds = ref([]);
+const showCreateModal = ref(false);
+
+const studioTabs = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'setup', label: 'Program Setup' },
+    { id: 'registration', label: 'Registration' },
+    { id: 'selection', label: 'Selection' },
+    { id: 'participants', label: 'Participants' },
+    { id: 'journey', label: 'Journey Builder' },
+    { id: 'onboarding', label: 'Onboarding' },
+    { id: 'attendance', label: 'Attendance' },
+    { id: 'gamification', label: 'Gamification' },
+    { id: 'communication', label: 'Communication' },
+    { id: 'reports', label: 'Reports' },
+    { id: 'team', label: 'Team Access' },
+];
+
+const filteredPrograms = computed(() => {
+    const q = searchQuery.value.trim().toLowerCase();
+    if (!q) return props.programs;
+    return props.programs.filter((p) =>
+        (p.title || '').toLowerCase().includes(q) ||
+        (p.division || '').toLowerCase().includes(q) ||
+        (p.category || '').toLowerCase().includes(q)
+    );
+});
+
+const filteredApplications = computed(() => {
+    const q = searchQuery.value.trim().toLowerCase();
+    if (!q) return props.applications;
+    return props.applications.filter((a) =>
+        (a.full_name || '').toLowerCase().includes(q) ||
+        (a.email || '').toLowerCase().includes(q) ||
+        (a.program || '').toLowerCase().includes(q)
+    );
+});
+
+const activeProgram = computed(() =>
+    props.programs.find((p) => p.id === studioProgramId.value) || null
+);
+
+const studioForm = reactive({
+    title: '',
+    category: 'Volunteer',
+    division: 'Youth Development',
+    phase: 'Fase persiapan',
+    location_name: '',
+    is_online: false,
+    capacity: 100,
+    description: '',
+    selection_mode: 'manual',
+    reg_fields: [],
+    journey_steps: [],
+    onboarding_config: { quiz_enabled: true, ice_breaking: 'Eksplorasi minat & peran' },
+    attendance_config: { qr_enabled: true, geo_enabled: false, radius_m: 150 },
+    gamification_config: { xp_completion: 100, badge_name: 'Kontributor Aktif' },
+    communication_config: { auto_email: true, announcement: '' },
+    certificate_config: { enabled: true, min_attendance: 1 },
+    team_access: [],
+});
+
+const openStudio = (prog) => {
+    activeMenu.value = 'programs';
+    studioProgramId.value = prog.id;
+    studioTab.value = 'overview';
+    Object.assign(studioForm, {
+        title: prog.title || '',
+        category: prog.category || 'Volunteer',
+        division: prog.division || 'Youth Development',
+        phase: prog.phase || 'Fase persiapan',
+        location_name: prog.location_name || '',
+        is_online: Boolean(prog.is_online),
+        capacity: prog.capacity || 100,
+        description: prog.description || '',
+        selection_mode: prog.selection_mode || 'manual',
+        reg_fields: JSON.parse(JSON.stringify(prog.reg_fields || [])),
+        journey_steps: [...(prog.journey_steps || [])],
+        onboarding_config: { ...(prog.onboarding_config || { quiz_enabled: true, ice_breaking: '' }) },
+        attendance_config: { ...(prog.attendance_config || { qr_enabled: true, geo_enabled: false, radius_m: 150 }) },
+        gamification_config: { ...(prog.gamification_config || { xp_completion: 100, badge_name: 'Kontributor Aktif' }) },
+        communication_config: { ...(prog.communication_config || { auto_email: true, announcement: '' }) },
+        certificate_config: { ...(prog.certificate_config || { enabled: true, min_attendance: 1 }) },
+        team_access: [...(prog.team_access || [])],
+    });
+};
+
+const saveStudioConfig = () => {
+    if (!activeProgram.value) return;
+    router.patch(`/admin/programs/${activeProgram.value.id}/config`, studioForm, { preserveScroll: true });
+};
+
+const toggleProgramStatus = (prog) => {
+    router.patch(`/admin/programs/${prog.id}/status`, {}, { preserveScroll: true });
+};
+
+const newProgramForm = useForm({
+    title: '',
+    category: 'Volunteer',
+    division: 'Youth Development',
+    location_name: 'Bandung / Online',
+    is_online: false,
+    capacity: 100,
+    description: '',
+});
+
+const submitNewProgram = () => {
+    newProgramForm.post('/admin/programs', {
+        onSuccess: () => {
+            newProgramForm.reset('title', 'description');
+            showCreateModal.value = false;
+            activeMenu.value = 'programs';
+        },
+    });
+};
+
 const bannerForm = useForm({
-    badge: 'PROGRAM PRIORITAS',
+    badge: 'PENGUMUMAN',
     title: '',
     subtitle: '',
     cta_label: 'Lihat Detail',
@@ -23,92 +152,473 @@ const missionForm = useForm({
     xp_reward: 25,
     target_url: '/siaga',
 });
+
+const toggleSelect = (id) => {
+    if (selectedIds.value.includes(id)) {
+        selectedIds.value = selectedIds.value.filter((x) => x !== id);
+    } else {
+        selectedIds.value.push(id);
+    }
+};
+
+const runBulk = (action) => {
+    if (!selectedIds.value.length) return;
+    router.post('/admin/people/bulk', { ids: selectedIds.value, action }, {
+        preserveScroll: true,
+        onSuccess: () => { selectedIds.value = []; },
+    });
+};
+
+const updateUserRole = (u, role) => {
+    router.patch(`/admin/users/${u.id}/access`, { role, admin_permissions: u.admin_permissions }, { preserveScroll: true });
+};
+
+const activeFeatureCount = computed(() => props.featureToggles.filter((f) => f.is_enabled).length);
 </script>
 
 <template>
-    <HubLayout>
-        <Head title="Admin Studio — Banner & Siaga Mission" />
+    <AdminLayout
+        v-model:active-menu="activeMenu"
+        v-model:search-query="searchQuery"
+        v-model:workspace-preview="workspacePreview"
+        @quick-action="showCreateModal = true"
+    >
+        <Head title="SIYOTA Admin — YOTA HUB Management System" />
 
-        <div class="space-y-6">
-            <div>
-                <span class="px-2.5 py-0.5 rounded-[7px] bg-[#163A35] text-[#E7D3A8] text-[10px] font-bold uppercase tracking-wider">
-                    ADMIN WORKSPACE · V6 PROFESSIONAL
-                </span>
-                <h1 class="text-2xl font-bold text-[#182B2A] mt-2">Banner Manager &amp; Siaga Mission Studio</h1>
+        <!-- 1. OVERVIEW -->
+        <template v-if="activeMenu === 'overview'">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                        {{ workspacePreview === 'super_admin' ? 'Organization / Global' : 'Admin Workspace' }}
+                    </div>
+                    <h1 class="text-xl font-extrabold text-[#192D28]">Overview</h1>
+                    <p class="text-xs text-[#64748B]">Organization-wide monitoring seluruh program dan partisipasi YOTA HUB</p>
+                </div>
+                <button
+                    v-if="programs.length"
+                    type="button"
+                    @click="openStudio(programs[0])"
+                    class="px-3.5 py-2 rounded-[8px] bg-[#17644E] hover:bg-[#114D3B] text-white text-xs font-semibold transition"
+                >
+                    Buka Program Studio
+                </button>
             </div>
 
-            <div class="grid lg:grid-cols-2 gap-6 items-start">
-                <!-- Banner Manager -->
-                <section class="rounded-[12px] bg-white border border-[#D8E0DD] p-5 space-y-4">
-                    <h2 class="text-sm font-bold text-[#182B2A] flex items-center gap-2">
-                        <Megaphone class="w-4 h-4 text-[#17644E]" /> Banner Manager Beranda
-                    </h2>
-                    <div class="space-y-2">
-                        <div v-for="b in banners" :key="b.id" class="rounded-[9px] bg-[#F3F5F4] border border-[#D8E0DD] p-3 flex items-center justify-between gap-2 text-xs">
-                            <div class="min-w-0">
-                                <p class="font-bold text-[#182B2A] truncate">{{ b.title }}</p>
-                                <p class="text-[11px] text-slate-500">{{ b.is_active ? 'Aktif' : 'Nonaktif' }} · {{ b.cta_url }}</p>
-                            </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" @click="router.patch(`/admin/studio/banners/${b.id}/toggle`)" class="px-2.5 py-1 rounded-[7px] border border-[#D8E0DD] bg-white font-semibold">
-                                    {{ b.is_active ? 'Matikan' : 'Aktifkan' }}
-                                </button>
-                                <button type="button" @click="router.delete(`/admin/studio/banners/${b.id}`)" class="p-1.5 rounded-[7px] text-rose-600 hover:bg-rose-50">
-                                    <Trash2 class="w-3.5 h-3.5" />
-                                </button>
-                            </div>
-                        </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4">
+                    <div class="text-xs font-semibold text-[#64748B]">Active programs</div>
+                    <div class="text-2xl font-extrabold text-[#153C34] mt-1">{{ stats.active_programs ?? 0 }}</div>
+                    <div class="text-[11px] font-semibold text-[#17644E]">Total {{ stats.total_programs ?? 0 }} program</div>
+                </div>
+                <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4">
+                    <div class="text-xs font-semibold text-[#64748B]">Participants</div>
+                    <div class="text-2xl font-extrabold text-[#153C34] mt-1">{{ stats.participants ?? 0 }}</div>
+                    <div class="text-[11px] font-semibold text-[#17644E]">Tersinkron YOTA ID</div>
+                </div>
+                <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4">
+                    <div class="text-xs font-semibold text-[#64748B]">Pending review</div>
+                    <div class="text-2xl font-extrabold text-[#153C34] mt-1">{{ stats.pending_review ?? 0 }}</div>
+                    <div class="text-[11px] font-semibold text-[#AF8950]">Menunggu verifikasi</div>
+                </div>
+                <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4">
+                    <div class="text-xs font-semibold text-[#64748B]">Event registrations</div>
+                    <div class="text-2xl font-extrabold text-[#153C34] mt-1">{{ stats.registrations ?? 0 }}</div>
+                    <div class="text-[11px] font-semibold text-[#17644E]">{{ stats.communities ?? 0 }} komunitas aktif</div>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-2 gap-4">
+                <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-[#192D28]">Program Terdaftar</h2>
+                        <button type="button" @click="activeMenu = 'programs'" class="text-xs font-semibold text-[#17644E] hover:underline">Kelola semua →</button>
                     </div>
-
-                    <form @submit.prevent="bannerForm.post('/admin/studio/banners', { onSuccess: () => bannerForm.reset('title', 'subtitle') })" class="space-y-2.5 pt-3 border-t border-[#D8E0DD]">
-                        <input v-model="bannerForm.badge" placeholder="Label badge..." class="w-full rounded-[8px] border border-[#D8E0DD] px-3 py-2 text-xs" />
-                        <input v-model="bannerForm.title" placeholder="Judul banner..." required class="w-full rounded-[8px] border border-[#D8E0DD] px-3 py-2 text-xs" />
-                        <textarea v-model="bannerForm.subtitle" rows="2" placeholder="Keterangan singkat..." class="w-full rounded-[8px] border border-[#D8E0DD] px-3 py-2 text-xs" />
-                        <div class="grid grid-cols-2 gap-2">
-                            <input v-model="bannerForm.cta_label" placeholder="Teks tombol" required class="rounded-[8px] border border-[#D8E0DD] px-3 py-2 text-xs" />
-                            <input v-model="bannerForm.cta_url" placeholder="/kegiatan" required class="rounded-[8px] border border-[#D8E0DD] px-3 py-2 text-xs" />
-                        </div>
-                        <button type="submit" class="w-full py-2.5 rounded-[9px] bg-[#17644E] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5">
-                            <Plus class="w-4 h-4" /> Tambah Banner
-                        </button>
-                    </form>
-                </section>
-
-                <!-- Siaga Mission Studio -->
-                <section class="rounded-[12px] bg-white border border-[#D8E0DD] p-5 space-y-4">
-                    <h2 class="text-sm font-bold text-[#182B2A] flex items-center gap-2">
-                        <Target class="w-4 h-4 text-[#17644E]" /> Siaga Mission Studio
-                    </h2>
-                    <div class="space-y-2">
-                        <div v-for="m in missions" :key="m.id" class="rounded-[9px] bg-[#F3F5F4] border border-[#D8E0DD] p-3 flex items-center justify-between gap-2 text-xs">
+                    <div class="divide-y divide-[#EEF2F0]">
+                        <div v-for="p in filteredPrograms.slice(0, 5)" :key="p.id" class="py-2.5 flex items-center justify-between gap-2">
                             <div class="min-w-0">
-                                <p class="font-bold text-[#182B2A] truncate">{{ m.title }}</p>
-                                <p class="text-[11px] text-slate-500 uppercase">{{ m.category }} · +{{ m.xp_reward }} XP · {{ m.is_active ? 'Aktif' : 'Nonaktif' }}</p>
+                                <div class="text-xs font-bold text-[#192D28] truncate">{{ p.title }}</div>
+                                <div class="text-[11px] text-[#64748B]">{{ p.division }} · {{ p.applicants }}/{{ p.capacity }} peserta</div>
                             </div>
-                            <button type="button" @click="router.patch(`/admin/studio/missions/${m.id}/toggle`)" class="px-2.5 py-1 rounded-[7px] border border-[#D8E0DD] bg-white font-semibold shrink-0">
-                                {{ m.is_active ? 'Matikan' : 'Aktifkan' }}
+                            <button type="button" @click="openStudio(p)" class="px-2.5 py-1 rounded-[6px] border border-[#DCE3DF] text-[11px] font-semibold hover:border-[#17644E]">
+                                Studio
+                            </button>
+                        </div>
+                        <div v-if="!filteredPrograms.length" class="py-4 text-xs text-[#64748B] text-center">Belum ada program. Klik + Program Baru.</div>
+                    </div>
+                </div>
+
+                <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-[#192D28]">Audit Trail Terbaru</h2>
+                        <span class="text-[11px] text-[#64748B]">Real-time log</span>
+                    </div>
+                    <div class="divide-y divide-[#EEF2F0]">
+                        <div v-for="log in auditLogs.slice(0, 5)" :key="log.id" class="py-2">
+                            <div class="text-xs font-semibold text-[#192D28]">{{ log.action }}</div>
+                            <div class="text-[11px] text-[#64748B]">{{ log.actor_name }} · {{ log.workspace_role }}</div>
+                        </div>
+                        <div v-if="!auditLogs.length" class="py-4 text-xs text-[#64748B] text-center">Belum ada aktivitas tercatat.</div>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <!-- 2. PROGRAMS & PROGRAM MANAGEMENT STUDIO -->
+        <template v-if="activeMenu === 'programs'">
+            <div v-if="!activeProgram" class="space-y-4">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Programs / Daftar Program</div>
+                        <h1 class="text-xl font-extrabold text-[#192D28]">Pengelolaan Program &amp; Kegiatan</h1>
+                        <p class="text-xs text-[#64748B]">Buka Program Management Studio untuk mengatur pendaftaran, seleksi, journey, presensi, hingga sertifikat.</p>
+                    </div>
+                    <button type="button" @click="showCreateModal = true" class="px-3.5 py-2 rounded-[8px] bg-[#17644E] text-white text-xs font-semibold">
+                        + Buat Program Baru
+                    </button>
+                </div>
+
+                <div class="bg-white border border-[#DCE3DF] rounded-[10px] overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-[#F8FAF9] text-[#64748B] uppercase text-[10.5px] border-b border-[#DCE3DF]">
+                            <tr>
+                                <th class="px-4 py-2.5">Program</th>
+                                <th class="px-4 py-2.5">Divisi</th>
+                                <th class="px-4 py-2.5">Fase</th>
+                                <th class="px-4 py-2.5">Pendaftar</th>
+                                <th class="px-4 py-2.5">Status</th>
+                                <th class="px-4 py-2.5">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#EEF2F0]">
+                            <tr v-for="p in filteredPrograms" :key="p.id" class="hover:bg-[#FAFDFB]">
+                                <td class="px-4 py-3">
+                                    <div class="font-bold text-[#192D28]">{{ p.title }}</div>
+                                    <div class="text-[11px] text-[#64748B]">{{ p.category }} · Seleksi: {{ p.selection_mode }}</div>
+                                </td>
+                                <td class="px-4 py-3">{{ p.division }}</td>
+                                <td class="px-4 py-3">{{ p.phase }}</td>
+                                <td class="px-4 py-3 font-semibold">{{ p.applicants }} / {{ p.capacity }}</td>
+                                <td class="px-4 py-3">
+                                    <span class="px-2 py-0.5 rounded-[5px] text-[10.5px] font-bold" :class="p.status === 'published' ? 'bg-[#E8F0EC] text-[#17644E]' : 'bg-[#F7F3EA] text-[#8A6732]'">
+                                        {{ p.status }}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-3">
+                                    <button type="button" @click="openStudio(p)" class="px-3 py-1.5 rounded-[7px] bg-[#153C34] hover:bg-[#17644E] text-white text-[11px] font-semibold">
+                                        Buka Studio →
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- PROGRAM MANAGEMENT STUDIO (12 SUBMODUL) -->
+            <div v-else class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Programs / Program Workspace</div>
+                        <h1 class="text-xl font-extrabold text-[#192D28]">Program Management Studio</h1>
+                    </div>
+                    <button type="button" @click="studioProgramId = null" class="px-3 py-1.5 rounded-[7px] border border-[#DCE3DF] bg-white text-xs font-semibold">
+                        ← Kembali ke Daftar
+                    </button>
+                </div>
+
+                <div class="rounded-[12px] bg-[#153C34] text-white p-5 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <span class="px-2 py-0.5 rounded bg-white/15 text-[#E7D3A8] text-[10px] font-bold uppercase">{{ activeProgram.phase }} · {{ activeProgram.status }}</span>
+                        <h2 class="text-lg font-extrabold mt-1">{{ activeProgram.title }}</h2>
+                        <p class="text-xs text-[#C8DAD3]">{{ activeProgram.division }} · {{ activeProgram.applicants }}/{{ activeProgram.capacity }} pendaftar</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" @click="toggleProgramStatus(activeProgram)" class="px-3 py-1.5 rounded-[7px] bg-white/15 hover:bg-white/25 text-white text-xs font-semibold">
+                            {{ activeProgram.status === 'published' ? 'Jadikan Draft' : 'Publish Program' }}
+                        </button>
+                        <button type="button" @click="saveStudioConfig" class="px-3.5 py-1.5 rounded-[7px] bg-[#17644E] hover:bg-[#114D3B] text-white text-xs font-semibold">
+                            Simpan Konfigurasi
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-2 flex flex-wrap gap-1.5">
+                    <button
+                        v-for="t in studioTabs"
+                        :key="t.id"
+                        type="button"
+                        @click="studioTab = t.id"
+                        class="px-3 py-1.5 rounded-[7px] text-xs font-semibold transition"
+                        :class="studioTab === t.id ? 'bg-[#153C34] text-white' : 'text-[#475569] hover:bg-[#F1F5F3]'"
+                    >
+                        {{ t.label }}
+                    </button>
+                </div>
+
+                <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-5 space-y-4">
+                    <template v-if="studioTab === 'overview'">
+                        <h3 class="text-sm font-bold">Ringkasan Program</h3>
+                        <p class="text-xs text-[#64748B]">{{ activeProgram.description || 'Belum ada deskripsi.' }}</p>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                            <div class="p-3 rounded-[8px] border border-[#DCE3DF]"><div class="text-[11px] text-[#64748B]">Pendaftar</div><div class="text-lg font-extrabold">{{ activeProgram.applicants }}</div></div>
+                            <div class="p-3 rounded-[8px] border border-[#DCE3DF]"><div class="text-[11px] text-[#64748B]">Kuota</div><div class="text-lg font-extrabold">{{ studioForm.capacity }}</div></div>
+                            <div class="p-3 rounded-[8px] border border-[#DCE3DF]"><div class="text-[11px] text-[#64748B]">Mode Seleksi</div><div class="text-sm font-extrabold mt-1">{{ studioForm.selection_mode }}</div></div>
+                            <div class="p-3 rounded-[8px] border border-[#DCE3DF]"><div class="text-[11px] text-[#64748B]">Field Form</div><div class="text-lg font-extrabold">{{ studioForm.reg_fields.length }}</div></div>
+                        </div>
+                    </template>
+
+                    <template v-else-if="studioTab === 'setup'">
+                        <h3 class="text-sm font-bold">Program Setup — Identitas &amp; Konfigurasi</h3>
+                        <div class="grid md:grid-cols-2 gap-3 text-xs">
+                            <label class="space-y-1"><span>Judul Program</span><input v-model="studioForm.title" class="w-full px-3 py-2 rounded-[7px] border border-[#DCE3DF]"></label>
+                            <label class="space-y-1"><span>Divisi</span><input v-model="studioForm.division" class="w-full px-3 py-2 rounded-[7px] border border-[#DCE3DF]"></label>
+                            <label class="space-y-1"><span>Fase</span><input v-model="studioForm.phase" class="w-full px-3 py-2 rounded-[7px] border border-[#DCE3DF]"></label>
+                            <label class="space-y-1"><span>Kuota</span><input v-model.number="studioForm.capacity" type="number" class="w-full px-3 py-2 rounded-[7px] border border-[#DCE3DF]"></label>
+                            <label class="space-y-1 md:col-span-2"><span>Lokasi / Platform</span><input v-model="studioForm.location_name" class="w-full px-3 py-2 rounded-[7px] border border-[#DCE3DF]"></label>
+                            <label class="space-y-1 md:col-span-2"><span>Deskripsi</span><textarea v-model="studioForm.description" rows="3" class="w-full px-3 py-2 rounded-[7px] border border-[#DCE3DF]"></textarea></label>
+                        </div>
+                    </template>
+
+                    <template v-else-if="studioTab === 'registration'">
+                        <div class="flex items-center justify-between">
+                            <div><h3 class="text-sm font-bold">Registration — Form Builder</h3><p class="text-[11px] text-[#64748B]">Data dasar tersinkron otomatis dari SIYOTA ID</p></div>
+                            <button type="button" @click="studioForm.reg_fields.push({ label: 'Pertanyaan Baru', type: 'Short Text', required: false })" class="px-3 py-1.5 rounded-[7px] bg-[#17644E] text-white text-xs font-semibold">+ Tambah Field</button>
+                        </div>
+                        <div v-for="(f, idx) in studioForm.reg_fields" :key="idx" class="grid sm:grid-cols-3 gap-2 p-3 rounded-[8px] border border-[#DCE3DF] text-xs items-center">
+                            <input v-model="f.label" class="px-2.5 py-1.5 rounded border border-[#DCE3DF]">
+                            <select v-model="f.type" class="px-2.5 py-1.5 rounded border border-[#DCE3DF]">
+                                <option>Sync SIYOTA ID</option><option>Short Text</option><option>Long Text</option><option>Single Choice</option><option>File PDF</option>
+                            </select>
+                            <div class="flex items-center justify-between">
+                                <label class="flex items-center gap-1.5"><input type="checkbox" v-model="f.required"> Wajib</label>
+                                <button type="button" @click="studioForm.reg_fields.splice(idx, 1)" class="text-rose-600"><Trash2 class="w-4 h-4" /></button>
+                            </div>
+                        </div>
+                    </template>
+
+                    <template v-else-if="studioTab === 'selection'">
+                        <h3 class="text-sm font-bold">Selection — Mekanisme Seleksi</h3>
+                        <div class="grid gap-2 max-w-lg text-xs">
+                            <label v-for="m in [{ id: 'auto', t: 'Langsung Lolos' }, { id: 'manual', t: 'Manual Review Admin' }, { id: 'multi_stage', t: 'Multi-Tahap (Seleksi & Wawancara)' }]" :key="m.id" class="flex items-center justify-between p-3 rounded-[8px] border border-[#DCE3DF] cursor-pointer">
+                                <span class="font-semibold">{{ m.t }}</span>
+                                <input type="radio" :value="m.id" v-model="studioForm.selection_mode">
+                            </label>
+                        </div>
+                    </template>
+
+                    <template v-else>
+                        <h3 class="text-sm font-bold uppercase">{{ studioTab }}</h3>
+                        <p class="text-xs text-[#64748B]">Pengaturan modul <strong>{{ studioTab }}</strong> untuk program {{ activeProgram.title }}. Klik Simpan Konfigurasi di atas untuk menyimpan ke database.</p>
+                        <div v-if="studioTab === 'attendance'" class="grid sm:grid-cols-3 gap-3 text-xs">
+                            <label class="flex items-center gap-2 p-3 rounded-[8px] border border-[#DCE3DF]"><input type="checkbox" v-model="studioForm.attendance_config.qr_enabled"> Aktifkan QR Code</label>
+                            <label class="flex items-center gap-2 p-3 rounded-[8px] border border-[#DCE3DF]"><input type="checkbox" v-model="studioForm.attendance_config.geo_enabled"> Aktifkan Geotagging</label>
+                            <label class="p-3 rounded-[8px] border border-[#DCE3DF] space-y-1"><span>Radius GPS (meter)</span><input type="number" v-model.number="studioForm.attendance_config.radius_m" class="w-full px-2 py-1 border rounded"></label>
+                        </div>
+                        <div v-if="studioTab === 'gamification'" class="grid sm:grid-cols-2 gap-3 text-xs">
+                            <label class="p-3 rounded-[8px] border border-[#DCE3DF] space-y-1"><span>XP Penyelesaian</span><input type="number" v-model.number="studioForm.gamification_config.xp_completion" class="w-full px-2 py-1 border rounded"></label>
+                            <label class="p-3 rounded-[8px] border border-[#DCE3DF] space-y-1"><span>Nama Badge Program</span><input v-model="studioForm.gamification_config.badge_name" class="w-full px-2 py-1 border rounded"></label>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </template>
+
+        <!-- 3. PEOPLE -->
+        <template v-if="activeMenu === 'people'">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">People / Database Peserta</div>
+                    <h1 class="text-xl font-extrabold text-[#192D28]">Pengajuan &amp; Anggota HUB</h1>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" @click="runBulk('approve')" :disabled="!selectedIds.length" class="px-3 py-1.5 rounded-[7px] bg-[#17644E] disabled:opacity-40 text-white text-xs font-semibold">
+                        Loloskan ({{ selectedIds.length }})
+                    </button>
+                    <button type="button" @click="runBulk('reject')" :disabled="!selectedIds.length" class="px-3 py-1.5 rounded-[7px] border border-rose-200 disabled:opacity-40 text-rose-700 text-xs font-semibold">
+                        Tolak ({{ selectedIds.length }})
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white border border-[#DCE3DF] rounded-[10px] overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-[#F8FAF9] text-[#64748B] uppercase text-[10.5px] border-b border-[#DCE3DF]">
+                        <tr><th class="px-3 py-2.5 w-8"></th><th class="px-4 py-2.5">Nama</th><th class="px-4 py-2.5">Minat / Program</th><th class="px-4 py-2.5">Domisili</th><th class="px-4 py-2.5">Status</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#EEF2F0]">
+                        <tr v-for="a in filteredApplications" :key="a.id">
+                            <td class="px-3 py-2.5"><input type="checkbox" :checked="selectedIds.includes(a.id)" @change="toggleSelect(a.id)"></td>
+                            <td class="px-4 py-2.5"><div class="font-bold">{{ a.full_name }}</div><div class="text-[11px] text-[#64748B]">{{ a.email }}</div></td>
+                            <td class="px-4 py-2.5">{{ a.program }}</td>
+                            <td class="px-4 py-2.5">{{ a.region }}</td>
+                            <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded bg-[#E8F0EC] text-[#17644E] font-bold text-[10.5px]">{{ a.status }}</span></td>
+                        </tr>
+                        <tr v-if="!filteredApplications.length"><td colspan="5" class="px-4 py-6 text-center text-[#64748B]">Belum ada pengajuan masuk.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </template>
+
+        <!-- 4. EXPERIENCE (MISSIONS) -->
+        <template v-if="activeMenu === 'experience'">
+            <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Experience / Gamifikasi</div>
+                <h1 class="text-xl font-extrabold text-[#192D28]">Misi Harian &amp; Challenge Arena</h1>
+            </div>
+            <div class="grid lg:grid-cols-2 gap-4">
+                <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4 space-y-3">
+                    <h2 class="text-sm font-bold">Daftar Misi ({{ missions.length }})</h2>
+                    <div class="divide-y divide-[#EEF2F0]">
+                        <div v-for="m in missions" :key="m.id" class="py-2.5 flex items-center justify-between gap-2 text-xs">
+                            <div><div class="font-bold">{{ m.title }}</div><div class="text-[11px] text-[#64748B]">{{ m.category }} · +{{ m.xp_reward }} XP</div></div>
+                            <button type="button" @click="router.patch(`/admin/studio/missions/${m.id}/toggle`)" class="px-2.5 py-1 rounded border text-[11px] font-semibold">
+                                {{ m.is_active ? 'Aktif' : 'Nonaktif' }}
                             </button>
                         </div>
                     </div>
-
-                    <form @submit.prevent="missionForm.post('/admin/studio/missions', { onSuccess: () => missionForm.reset('title') })" class="space-y-2.5 pt-3 border-t border-[#D8E0DD]">
-                        <input v-model="missionForm.title" placeholder="Judul misi harian..." required class="w-full rounded-[8px] border border-[#D8E0DD] px-3 py-2 text-xs" />
-                        <div class="grid grid-cols-3 gap-2">
-                            <select v-model="missionForm.category" class="rounded-[8px] border border-[#D8E0DD] bg-white px-2.5 py-2 text-xs">
-                                <option value="siaga">Siaga</option>
-                                <option value="beranda">Beranda</option>
-                                <option value="jelajah">Jelajah</option>
-                                <option value="komunitas">Komunitas</option>
-                            </select>
-                            <input v-model.number="missionForm.xp_reward" type="number" min="5" max="500" class="rounded-[8px] border border-[#D8E0DD] px-2.5 py-2 text-xs" />
-                            <input v-model="missionForm.target_url" placeholder="/siaga" class="rounded-[8px] border border-[#D8E0DD] px-2.5 py-2 text-xs" />
-                        </div>
-                        <button type="submit" class="w-full py-2.5 rounded-[9px] bg-[#163A35] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5">
-                            <Plus class="w-4 h-4" /> Publikasikan Misi
-                        </button>
-                    </form>
-                </section>
+                </div>
+                <form @submit.prevent="missionForm.post('/admin/studio/missions', { onSuccess: () => missionForm.reset('title') })" class="bg-white border border-[#DCE3DF] rounded-[10px] p-4 space-y-3 text-xs">
+                    <h2 class="text-sm font-bold">Tambah Misi Baru</h2>
+                    <input v-model="missionForm.title" required placeholder="Judul misi..." class="w-full px-3 py-2 rounded border border-[#DCE3DF]">
+                    <div class="grid grid-cols-2 gap-2">
+                        <select v-model="missionForm.category" class="px-3 py-2 rounded border border-[#DCE3DF]"><option value="beranda">Beranda</option><option value="jelajah">Jelajah</option><option value="siaga">Siaga</option><option value="komunitas">Komunitas</option></select>
+                        <input v-model.number="missionForm.xp_reward" type="number" class="px-3 py-2 rounded border border-[#DCE3DF]">
+                    </div>
+                    <button type="submit" class="px-3.5 py-2 rounded-[7px] bg-[#17644E] text-white font-semibold">Simpan Misi</button>
+                </form>
             </div>
+        </template>
+
+        <!-- 5. CONTENT (BANNERS) -->
+        <template v-if="activeMenu === 'content'">
+            <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Content / Publikasi HUB</div>
+                <h1 class="text-xl font-extrabold text-[#192D28]">Banner &amp; Pengumuman</h1>
+            </div>
+            <div class="grid lg:grid-cols-2 gap-4">
+                <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4 space-y-3">
+                    <h2 class="text-sm font-bold">Daftar Banner ({{ banners.length }})</h2>
+                    <div class="divide-y divide-[#EEF2F0]">
+                        <div v-for="b in banners" :key="b.id" class="py-2.5 flex items-center justify-between gap-2 text-xs">
+                            <div><div class="font-bold">{{ b.title }}</div><div class="text-[11px] text-[#64748B]">{{ b.badge }} · {{ b.cta_url }}</div></div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" @click="router.patch(`/admin/studio/banners/${b.id}/toggle`)" class="px-2.5 py-1 rounded border text-[11px] font-semibold">{{ b.is_active ? 'Aktif' : 'Nonaktif' }}</button>
+                                <button type="button" @click="router.delete(`/admin/studio/banners/${b.id}`)" class="p-1 text-rose-600"><Trash2 class="w-4 h-4" /></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <form @submit.prevent="bannerForm.post('/admin/studio/banners', { onSuccess: () => bannerForm.reset('title', 'subtitle') })" class="bg-white border border-[#DCE3DF] rounded-[10px] p-4 space-y-3 text-xs">
+                    <h2 class="text-sm font-bold">Tambah Banner Baru</h2>
+                    <input v-model="bannerForm.title" required placeholder="Judul banner..." class="w-full px-3 py-2 rounded border border-[#DCE3DF]">
+                    <input v-model="bannerForm.subtitle" placeholder="Subjudul..." class="w-full px-3 py-2 rounded border border-[#DCE3DF]">
+                    <div class="grid grid-cols-2 gap-2">
+                        <input v-model="bannerForm.cta_label" required placeholder="Label CTA" class="px-3 py-2 rounded border border-[#DCE3DF]">
+                        <input v-model="bannerForm.cta_url" required placeholder="URL tujuan" class="px-3 py-2 rounded border border-[#DCE3DF]">
+                    </div>
+                    <button type="submit" class="px-3.5 py-2 rounded-[7px] bg-[#17644E] text-white font-semibold">Simpan Banner</button>
+                </form>
+            </div>
+        </template>
+
+        <!-- 6. ANALYTICS -->
+        <template v-if="activeMenu === 'analytics'">
+            <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Analytics / Laporan</div>
+                <h1 class="text-xl font-extrabold text-[#192D28]">Engagement &amp; Partisipasi</h1>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3.5">
+                <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4"><div class="text-xs text-[#64748B]">Total Pengguna</div><div class="text-2xl font-extrabold text-[#153C34] mt-1">{{ stats.participants ?? 0 }}</div></div>
+                <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4"><div class="text-xs text-[#64748B]">Total Registrasi</div><div class="text-2xl font-extrabold text-[#153C34] mt-1">{{ stats.registrations ?? 0 }}</div></div>
+                <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4"><div class="text-xs text-[#64748B]">Komunitas</div><div class="text-2xl font-extrabold text-[#153C34] mt-1">{{ stats.communities ?? 0 }}</div></div>
+                <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4"><div class="text-xs text-[#64748B]">Program Aktif</div><div class="text-2xl font-extrabold text-[#153C34] mt-1">{{ stats.active_programs ?? 0 }}</div></div>
+            </div>
+        </template>
+
+        <!-- 7. ACCESS CONTROL -->
+        <template v-if="activeMenu === 'access'">
+            <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Access Control / Otorisasi</div>
+                <h1 class="text-xl font-extrabold text-[#192D28]">Admin, Role &amp; Permission</h1>
+            </div>
+            <div class="bg-white border border-[#DCE3DF] rounded-[10px] overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-[#F8FAF9] text-[#64748B] uppercase text-[10.5px] border-b border-[#DCE3DF]">
+                        <tr><th class="px-4 py-2.5">Pengguna</th><th class="px-4 py-2.5">Domisili</th><th class="px-4 py-2.5">Role</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-[#EEF2F0]">
+                        <tr v-for="u in hubUsers" :key="u.id">
+                            <td class="px-4 py-2.5"><div class="font-bold">{{ u.full_name }}</div><div class="text-[11px] text-[#64748B]">{{ u.email }}</div></td>
+                            <td class="px-4 py-2.5">{{ u.region }}</td>
+                            <td class="px-4 py-2.5">
+                                <select :value="u.role" @change="updateUserRole(u, $event.target.value)" class="px-2.5 py-1 rounded border border-[#DCE3DF] text-xs font-semibold">
+                                    <option value="member">User (Member)</option>
+                                    <option value="admin">Admin</option>
+                                    <option value="super_admin">Super Admin</option>
+                                </select>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </template>
+
+        <!-- 8. SYSTEM SETTINGS (GLOBAL FEATURE CONTROL & AUDIT) -->
+        <template v-if="activeMenu === 'system'">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">System / Global Configuration</div>
+                    <h1 class="text-xl font-extrabold text-[#192D28]">Global Feature Control</h1>
+                </div>
+                <span class="px-2.5 py-1 rounded-[6px] bg-[#E8F0EC] text-[#17644E] text-xs font-bold">{{ activeFeatureCount }} / {{ featureToggles.length }} aktif</span>
+            </div>
+            <div class="grid lg:grid-cols-2 gap-4">
+                <div class="space-y-2">
+                    <div v-for="f in featureToggles" :key="f.key" class="bg-white border border-[#DCE3DF] rounded-[9px] p-3.5 flex items-center justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-bold text-[#192D28]">{{ f.name }}</div>
+                            <div class="text-[11px] text-[#64748B]">{{ f.description }}</div>
+                        </div>
+                        <button
+                            type="button"
+                            @click="router.patch(`/admin/features/${f.key}/toggle`, {}, { preserveScroll: true })"
+                            class="w-10 h-5 rounded-full transition relative shrink-0"
+                            :class="f.is_enabled ? 'bg-[#17644E]' : 'bg-slate-300'"
+                        >
+                            <span class="block w-4 h-4 rounded-full bg-white transition-transform" :class="f.is_enabled ? 'translate-x-5' : 'translate-x-0.5'" />
+                        </button>
+                    </div>
+                </div>
+                <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4 space-y-3 h-fit">
+                    <h2 class="text-sm font-bold">Audit Trail Global</h2>
+                    <div class="divide-y divide-[#EEF2F0]">
+                        <div v-for="log in auditLogs" :key="log.id" class="py-2">
+                            <div class="text-xs font-semibold">{{ log.action }}</div>
+                            <div class="text-[11px] text-[#64748B]">{{ log.actor_name }} · {{ log.workspace_role }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <!-- Modal Buat Program Baru -->
+        <div v-if="showCreateModal" class="fixed inset-0 z-50 bg-[#0F2C26]/55 grid place-items-center p-4">
+            <form @submit.prevent="submitNewProgram" class="bg-white border border-[#DCE3DF] rounded-[12px] w-full max-w-md p-5 space-y-3 text-xs">
+                <div class="flex items-center justify-between pb-2 border-b border-[#DCE3DF]">
+                    <h2 class="text-sm font-bold">Buat Program Baru</h2>
+                    <button type="button" @click="showCreateModal = false" class="p-1"><X class="w-4 h-4" /></button>
+                </div>
+                <label class="block space-y-1"><span>Judul Program</span><input v-model="newProgramForm.title" required class="w-full px-3 py-2 rounded border border-[#DCE3DF]"></label>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="block space-y-1"><span>Kategori</span><select v-model="newProgramForm.category" class="w-full px-3 py-2 rounded border border-[#DCE3DF]"><option>Volunteer</option><option>Seminar</option><option>Lomba</option><option>Belajar</option><option>Challenge</option><option>Kolaborasi</option></select></label>
+                    <label class="block space-y-1"><span>Kuota</span><input v-model.number="newProgramForm.capacity" type="number" class="w-full px-3 py-2 rounded border border-[#DCE3DF]"></label>
+                </div>
+                <label class="block space-y-1"><span>Divisi</span><input v-model="newProgramForm.division" class="w-full px-3 py-2 rounded border border-[#DCE3DF]"></label>
+                <label class="block space-y-1"><span>Lokasi</span><input v-model="newProgramForm.location_name" class="w-full px-3 py-2 rounded border border-[#DCE3DF]"></label>
+                <label class="block space-y-1"><span>Deskripsi</span><textarea v-model="newProgramForm.description" rows="2" class="w-full px-3 py-2 rounded border border-[#DCE3DF]"></textarea></label>
+                <button type="submit" class="w-full py-2.5 rounded-[8px] bg-[#17644E] text-white font-semibold">Simpan Program</button>
+            </form>
         </div>
-    </HubLayout>
+    </AdminLayout>
 </template>

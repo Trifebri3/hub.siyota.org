@@ -48,8 +48,16 @@ Route::post('/siaga/checkin', [SiagaController::class, 'storeCheckin'])->name('h
 Route::post('/siaga/checklist', [SiagaController::class, 'saveChecklist'])->name('hub.siaga.checklist');
 Route::post('/siaga/quiz', [SiagaController::class, 'submitQuiz'])->name('hub.siaga.quiz');
 
-// Admin Studio (Banner Manager & Siaga Mission Studio)
+// SIYOTA Admin & Super Admin Management System
+Route::get('/admin', [AdminStudioController::class, 'index'])->name('hub.admin.index');
+Route::get('/super-admin', [AdminStudioController::class, 'index'])->name('hub.super-admin.index');
 Route::get('/admin/studio', [AdminStudioController::class, 'index'])->name('hub.admin.studio');
+Route::post('/admin/programs', [AdminStudioController::class, 'storeProgram'])->name('hub.admin.programs.store');
+Route::patch('/admin/programs/{event}/status', [AdminStudioController::class, 'toggleProgramStatus'])->name('hub.admin.programs.toggle');
+Route::patch('/admin/programs/{event}/config', [AdminStudioController::class, 'saveProgramConfig'])->name('hub.admin.programs.config');
+Route::post('/admin/people/bulk', [AdminStudioController::class, 'bulkPeopleAction'])->name('hub.admin.people.bulk');
+Route::patch('/admin/users/{hubUser}/access', [AdminStudioController::class, 'updateUserAccess'])->name('hub.admin.users.access');
+Route::patch('/admin/features/{key}/toggle', [AdminStudioController::class, 'toggleFeature'])->name('hub.admin.features.toggle');
 Route::post('/admin/studio/banners', [AdminStudioController::class, 'storeBanner'])->name('hub.admin.banners.store');
 Route::patch('/admin/studio/banners/{banner}/toggle', [AdminStudioController::class, 'toggleBanner'])->name('hub.admin.banners.toggle');
 Route::delete('/admin/studio/banners/{banner}', [AdminStudioController::class, 'destroyBanner'])->name('hub.admin.banners.destroy');
