@@ -22,6 +22,8 @@ Route::get('/login', [KeycloakBffController::class, 'showLogin'])->name('hub.log
 Route::post('/login', [KeycloakBffController::class, 'loginStandard'])->name('hub.login.attempt');
 Route::get('/register', [KeycloakBffController::class, 'showRegister'])->name('hub.register');
 Route::post('/register', [KeycloakBffController::class, 'register'])->name('hub.register.store');
+Route::get('/email/verify-notice', [KeycloakBffController::class, 'showVerifyNotice'])->name('hub.verification.notice');
+Route::post('/email/resend-verification', [KeycloakBffController::class, 'resendVerification'])->name('hub.verification.resend');
 Route::get('/forgot-password', [KeycloakBffController::class, 'showForgotPassword'])->name('hub.password.request');
 Route::post('/forgot-password', [KeycloakBffController::class, 'sendForgotPassword'])->name('hub.password.email');
 Route::get('/reset-password/{token}', [KeycloakBffController::class, 'showResetPassword'])->name('hub.password.reset');

@@ -46,6 +46,11 @@ class KeycloakBffController extends Controller
         $result = $coreClient->authenticateUser($email, $validated['password']);
 
         if (! ($result['ok'] ?? false)) {
+            if (! empty($result['requires_verification'])) {
+                return redirect()->route('hub.verification.notice', ['email' => $email])
+                    ->with('flash_error', $result['message'] ?? 'Email Anda belum diverifikasi.');
+            }
+
             return back()->withErrors(['email' => $result['message'] ?? 'Email atau kata sandi tidak sesuai.']);
         }
 
@@ -120,17 +125,44 @@ class KeycloakBffController extends Controller
                 'full_name' => (string) ($coreUser['full_name'] ?? trim($validated['full_name'])),
                 'email' => (string) ($coreUser['email'] ?? $email),
                 'region' => ! empty($validated['region']) ? trim($validated['region']) : null,
-                'account_status' => (string) ($coreUser['account_status'] ?? 'active'),
+                'account_status' => (string) ($coreUser['account_status'] ?? 'pending_verification'),
                 'qr_token' => 'yota_qr_'.Str::random(32),
             ]
         );
 
         UserPreference::firstOrCreate(['core_user_id' => $hubUser->core_user_id]);
 
-        Auth::login($hubUser, remember: true);
-        $request->session()->regenerate();
+        return redirect()->route('hub.verification.notice', ['email' => $email])
+            ->with('flash_success', 'Akun berhasil dibuat di SIYOTA Core. Silakan cek kotak masuk email Anda untuk klik tautan verifikasi sebelum masuk.');
+    }
 
-        return redirect()->route('hub.home')->with('flash_success', 'Akun berhasil dibuat dan tersinkronisasi ke SIYOTA Core SSO.');
+    public function showVerifyNotice(Request $request): InertiaResponse|RedirectResponse
+    {
+        if ($request->user()) {
+            return redirect()->route('hub.home');
+        }
+
+        return Inertia::render('Auth/VerifyEmailNotice', [
+            'email' => (string) $request->query('email', ''),
+        ]);
+    }
+
+    public function resendVerification(Request $request, YotaCoreClient $coreClient): RedirectResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email'],
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+        ]);
+
+        $result = $coreClient->resendVerification(strtolower(trim($validated['email'])));
+
+        if (! ($result['ok'] ?? false)) {
+            return back()->with('flash_error', $result['message'] ?? 'Gagal mengirim ulang email verifikasi.');
+        }
+
+        return back()->with('flash_success', $result['message'] ?? 'Tautan verifikasi baru telah dikirim ke email Anda.');
     }
 
     public function showForgotPassword(Request $request): InertiaResponse|RedirectResponse

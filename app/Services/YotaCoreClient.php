@@ -122,6 +122,7 @@ class YotaCoreClient
 
             return [
                 'ok' => false,
+                'requires_verification' => (bool) $response->json('requires_verification', false),
                 'message' => $response->json('message') ?? 'Email atau kata sandi tidak sesuai.',
             ];
         } catch (\Throwable $e) {
@@ -225,6 +226,40 @@ class YotaCoreClient
             return [
                 'ok' => false,
                 'message' => $response->json('message') ?? 'Gagal memperbarui kata sandi.',
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'ok' => false,
+                'message' => 'Tidak dapat terhubung ke server SIYOTA Core saat ini.',
+            ];
+        }
+    }
+
+    /**
+     * Resend email verification link via YOTA Core.
+     *
+     * @return array{ok: bool, message?: string}
+     */
+    public function resendVerification(string $email): array
+    {
+        try {
+            $response = Http::withHeaders([
+                'X-Ecosystem-Key' => (string) env('ECOSYSTEM_SYNC_KEY', 'siyota-ecosystem-sync'),
+            ])
+                ->acceptJson()
+                ->timeout(8)
+                ->post($this->baseUrl().'/sso/resend-verification', ['email' => $email]);
+
+            if ($response->successful()) {
+                return [
+                    'ok' => true,
+                    'message' => $response->json('message') ?? 'Tautan verifikasi baru telah dikirim ke email Anda.',
+                ];
+            }
+
+            return [
+                'ok' => false,
+                'message' => $response->json('message') ?? 'Gagal mengirim ulang email verifikasi.',
             ];
         } catch (\Throwable $e) {
             return [
