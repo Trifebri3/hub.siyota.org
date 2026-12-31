@@ -230,6 +230,16 @@ const signOut = () => router.post('/auth/logout');
                     <SlidersHorizontal class="w-3.5 h-3.5" />
                     <span>{{ isAdminView ? 'Mode Sobat' : 'Mode Admin' }}</span>
                 </Link>
+
+                <button
+                    type="button"
+                    @click="signOut"
+                    aria-label="Keluar dari akun"
+                    title="Keluar"
+                    class="w-[38px] h-[38px] rounded-[8px] border border-[#D8E0DD] hover:border-rose-300 hover:bg-rose-50 text-[#42584E] hover:text-rose-700 grid place-items-center transition shrink-0"
+                >
+                    <LogOut class="w-4 h-4" />
+                </button>
             </div>
         </header>
 

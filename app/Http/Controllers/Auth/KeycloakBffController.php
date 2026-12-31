@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class KeycloakBffController extends Controller
 {
@@ -163,10 +165,17 @@ class KeycloakBffController extends Controller
         return response()->noContent();
     }
 
-    public function logout(Request $request): RedirectResponse
+    public function logout(Request $request): RedirectResponse|HttpResponse
     {
         $encIdToken = $request->session()->get('oidc_id_token_enc');
-        $idToken = $encIdToken ? Crypt::decryptString($encIdToken) : null;
+        $idToken = null;
+        if (is_string($encIdToken) && $encIdToken !== '') {
+            try {
+                $idToken = Crypt::decryptString($encIdToken);
+            } catch (\Throwable $e) {
+                $idToken = null;
+            }
+        }
 
         Auth::logout();
         $request->session()->invalidate();
@@ -184,7 +193,15 @@ class KeycloakBffController extends Controller
                 ])
             );
 
+            if ($request->header('X-Inertia')) {
+                return Inertia::location($logoutUrl);
+            }
+
             return redirect()->away($logoutUrl);
+        }
+
+        if ($request->header('X-Inertia')) {
+            return Inertia::location(url('/'));
         }
 
         return redirect()->route('hub.home');
