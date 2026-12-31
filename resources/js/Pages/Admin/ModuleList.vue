@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import AdminGuideCard from '@/Components/AdminGuideCard.vue';
@@ -26,24 +26,24 @@ const page = usePage();
 const isSuper = computed(() => Boolean(page.props.auth?.user?.is_super_admin));
 
 const moduleMeta = {
-    events: { title: 'Kegiatan & Event', desc: 'Kelola daftar kegiatan, kuota peserta, jadwal, dan builder program.', group: 'Operasi HUB' },
-    applications: { title: 'Seleksi & Pendaftaran', desc: 'Tinjau pendaftar masuk, ubah status seleksi, dan ekspor data.', group: 'Operasi HUB' },
-    certificates: { title: 'Piagam & Sertifikat', desc: 'Pratinjau template sertifikat, nomor unik, dan syarat penerbitan.', group: 'Operasi HUB' },
-    challenges: { title: 'Challenge Builder', desc: 'Kelola quest, quiz, kompetisi karya, dan rubrik penilaian.', group: 'Komunitas' },
-    rewards: { title: 'Reward Manager', desc: 'Konfigurasi XP, poin, voucher, dan batas inventori hadiah.', group: 'Komunitas', sensitive: true },
-    ideas: { title: 'Ruang Ide', desc: 'Kurasi ide komunitas dan proyek sosial yang diajukan anggota.', group: 'Komunitas' },
-    collaborations: { title: 'Kolaborasi', desc: 'Tinjau permohonan kolaborasi, mentor, dan status mitra.', group: 'Komunitas' },
-    moderation: { title: 'Moderasi Ruang', desc: 'Pantau laporan konten, pengguna, dan kanal privat komunitas.', group: 'Komunitas' },
-    portfolio: { title: 'Portofolio Karya', desc: 'Validasi karya peserta agar tampil di portofolio publik HUB.', group: 'Komunitas' },
-    onboarding: { title: 'Onboarding Peserta', desc: 'Atur ice breaking, kuis pengenalan, dan panduan awal.', group: 'Komunitas' },
-    banners: { title: 'Banner Promosi', desc: 'Atur banner kampanye pada beranda dan halaman jelajah.', group: 'Publikasi', sensitive: true },
-    landing: { title: 'Landing Page HUB', desc: 'Kelola blok informasi dan sorotan utama halaman publik.', group: 'Publikasi', sensitive: true },
-    partners: { title: 'Mitra & Sponsor', desc: 'Daftar organisasi mitra dan penempatan sponsor resmi.', group: 'Publikasi', sensitive: true },
-    missions: { title: 'Siaga Mission Studio', desc: 'Jadwalkan misi harian Siaga untuk seluruh Sobat YOTA.', group: 'Siaga' },
-    resources: { title: 'Pusat Materi Siaga', desc: 'Daftar panduan keselamatan, tas siaga, dan materi edukasi.', group: 'Siaga' },
+    events: { title: 'Kegiatan & Event', desc: 'Kelola daftar kegiatan, kuota peserta, jadwal, dan builder program.', group: 'Operasi HUB', btn: 'Buat Kegiatan' },
+    applications: { title: 'Seleksi & Pendaftaran', desc: 'Tinjau pendaftar masuk, ubah status seleksi, dan ekspor data.', group: 'Operasi HUB', btn: 'Simpan' },
+    certificates: { title: 'Piagam & Sertifikat', desc: 'Pratinjau template sertifikat, nomor unik, dan syarat penerbitan.', group: 'Operasi HUB', btn: 'Simpan Template Piagam' },
+    challenges: { title: 'Challenge Builder', desc: 'Kelola quest, quiz, kompetisi karya, dan rubrik penilaian.', group: 'Komunitas', btn: 'Simpan Challenge' },
+    rewards: { title: 'Reward Manager', desc: 'Konfigurasi XP, poin, voucher, dan batas inventori hadiah.', group: 'Komunitas', sensitive: true, btn: 'Simpan Reward' },
+    ideas: { title: 'Ruang Ide', desc: 'Kurasi ide komunitas dan proyek sosial yang diajukan anggota.', group: 'Komunitas', btn: 'Simpan Topik Ide' },
+    collaborations: { title: 'Kolaborasi', desc: 'Tinjau permohonan kolaborasi, mentor, dan status mitra.', group: 'Komunitas', btn: 'Simpan Kolaborasi' },
+    moderation: { title: 'Moderasi Ruang', desc: 'Pantau laporan konten, pengguna, dan kanal privat komunitas.', group: 'Komunitas', btn: 'Simpan Catatan' },
+    portfolio: { title: 'Portofolio Karya', desc: 'Validasi karya peserta agar tampil di portofolio publik HUB.', group: 'Komunitas', btn: 'Simpan Kurasi Karya' },
+    onboarding: { title: 'Onboarding Peserta', desc: 'Atur ice breaking, kuis pengenalan, dan panduan awal.', group: 'Komunitas', btn: 'Simpan Materi Onboarding' },
+    banners: { title: 'Banner Promosi', desc: 'Atur banner kampanye pada beranda dan halaman jelajah.', group: 'Publikasi', sensitive: true, btn: 'Simpan Banner' },
+    landing: { title: 'Landing Page HUB', desc: 'Kelola blok informasi dan sorotan utama halaman publik.', group: 'Publikasi', sensitive: true, btn: 'Simpan Konten Landing' },
+    partners: { title: 'Mitra & Sponsor', desc: 'Daftar organisasi mitra dan penempatan sponsor resmi.', group: 'Publikasi', sensitive: true, btn: 'Simpan Mitra' },
+    missions: { title: 'Siaga Mission Studio', desc: 'Jadwalkan misi harian Siaga untuk seluruh Sobat YOTA.', group: 'Siaga', btn: 'Simpan Misi Siaga' },
+    resources: { title: 'Pusat Materi Siaga', desc: 'Daftar panduan keselamatan, tas siaga, dan materi edukasi.', group: 'Siaga', btn: 'Simpan Materi Siaga' },
 };
 
-const meta = computed(() => moduleMeta[props.moduleKey] || { title: props.moduleKey, desc: 'Modul operasional YOTA HUB.', group: 'Operasi HUB' });
+const meta = computed(() => moduleMeta[props.moduleKey] || { title: props.moduleKey, desc: 'Modul operasional YOTA HUB.', group: 'Operasi HUB', btn: 'Simpan Data' });
 
 const searchQuery = ref('');
 const statusFilter = ref('all');
@@ -59,6 +59,9 @@ const eventForm = reactive({
     capacity: 100,
     description: '',
     is_online: false,
+    selection_mode: 'manual',
+    xp_reward: 100,
+    badge_name: 'Kontributor Aktif',
 });
 
 const bannerForm = reactive({
@@ -73,6 +76,19 @@ const missionForm = reactive({
     description: '',
     xp_reward: 50,
     category: 'Siaga Harian',
+});
+
+const contextForm = reactive({
+    title: '',
+    subType: '',
+    reference: '',
+    quotaOrStock: 50,
+    description: '',
+});
+
+watch(() => props.moduleKey, () => {
+    builderStep.value = 1;
+    modalOpen.value = false;
 });
 
 const items = computed(() => {
@@ -126,11 +142,11 @@ const items = computed(() => {
             raw: r,
         }));
     }
-    return props.programs.slice(0, 6).map((p) => ({
+    return props.programs.map((p) => ({
         id: p.id,
         title: p.title,
-        subtitle: p.division || 'YOTA HUB',
-        meta: p.phase || 'Aktif',
+        subtitle: `${p.category || meta.value.title} · ${p.division || 'YOTA HUB'}`,
+        meta: p.location_name || p.phase || 'Aktif',
         status: p.status || 'published',
         raw: p,
     }));
@@ -177,19 +193,49 @@ const submitCreate = () => {
         });
         return;
     }
-    router.post('/admin/programs', eventForm, {
+    if (props.moduleKey === 'events') {
+        router.post('/admin/programs', {
+            title: eventForm.title,
+            category: eventForm.category,
+            division: eventForm.division,
+            location_name: eventForm.location_name,
+            capacity: eventForm.capacity,
+            description: eventForm.description,
+            is_online: eventForm.is_online,
+        }, {
+            preserveScroll: true,
+            onSuccess: () => { modalOpen.value = false; builderStep.value = 1; },
+        });
+        return;
+    }
+
+    router.post('/admin/programs', {
+        title: contextForm.title,
+        category: contextForm.subType || meta.value.title,
+        division: meta.value.group,
+        location_name: contextForm.reference || '-',
+        capacity: Number(contextForm.quotaOrStock) || 100,
+        description: contextForm.description,
+        is_online: true,
+    }, {
         preserveScroll: true,
-        onSuccess: () => { modalOpen.value = false; builderStep.value = 1; },
+        onSuccess: () => {
+            modalOpen.value = false;
+            contextForm.title = '';
+            contextForm.subType = '';
+            contextForm.reference = '';
+            contextForm.description = '';
+        },
     });
 };
 
 const toggleItemStatus = (item) => {
-    if (props.moduleKey === 'events' || props.moduleKey === 'challenges') {
-        router.patch(`/admin/programs/${item.id}/status`, {}, { preserveScroll: true });
-    } else if (props.moduleKey === 'banners') {
+    if (props.moduleKey === 'banners') {
         router.patch(`/admin/studio/banners/${item.id}/toggle`, {}, { preserveScroll: true });
     } else if (props.moduleKey === 'missions') {
         router.patch(`/admin/studio/missions/${item.id}/toggle`, {}, { preserveScroll: true });
+    } else {
+        router.patch(`/admin/programs/${item.id}/status`, {}, { preserveScroll: true });
     }
 };
 </script>
@@ -203,11 +249,12 @@ const toggleItemStatus = (item) => {
                 :title="`Catatan Modul ${meta.title}`"
                 :summary="meta.desc"
                 :steps="[
-                    { action: 'Menambah data baru', detail: 'Klik tombol + Tambah Baru di kanan atas untuk membuat item baru pada modul ini.' },
+                    { action: 'Menambah data baru', detail: 'Klik tombol + Tambah Baru di kanan atas, lalu isi formulir sesuai label yang tersedia.' },
                     { action: 'Mengubah status (Publish / Draft / Aktif)', detail: 'Klik tombol Ubah Status pada kolom Aksi di baris tabel yang ingin diubah.' },
                     { action: 'Mengunduh data ke Excel/CSV', detail: 'Gunakan kotak pencarian atau filter status terlebih dahulu, lalu klik Ekspor CSV.' }
                 ]"
             />
+
             <div v-if="meta.sensitive && !isSuper" class="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
                 <AlertTriangle class="h-4 w-4 shrink-0 text-amber-600" />
                 <span>Modul ini bersifat sensitif dan hanya dapat diubah oleh Super Admin.</span>
@@ -228,6 +275,7 @@ const toggleItemStatus = (item) => {
                         <span>Ekspor CSV</span>
                     </button>
                     <button
+                        v-if="moduleKey !== 'applications' && moduleKey !== 'moderation'"
                         type="button"
                         @click="modalOpen = true"
                         class="inline-flex items-center gap-1.5 rounded-xl bg-[#0f4734] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0b3828]"
@@ -290,7 +338,7 @@ const toggleItemStatus = (item) => {
                 </div>
 
                 <div v-if="filteredItems.length === 0" class="rounded-xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500">
-                    Belum ada data pada modul ini.
+                    Belum ada data pada modul {{ meta.title }}. Klik tombol <strong>+ Tambah Baru</strong> di atas untuk menambahkan.
                 </div>
 
                 <div v-else-if="viewMode === 'table'" class="overflow-x-auto">
@@ -339,54 +387,227 @@ const toggleItemStatus = (item) => {
             </section>
         </div>
 
-        <!-- Modal Tambah / Event Builder 5 Langkah -->
+        <!-- Modal Formulir Kontekstual per Modul -->
         <div v-if="modalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
             <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
-                <div class="mb-4 flex items-center justify-between">
-                    <h3 class="text-base font-bold text-slate-900">Tambah {{ meta.title }}</h3>
+                <div class="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Tambah {{ meta.title }}</h3>
+                        <p class="text-[11px] text-slate-500">{{ meta.desc }}</p>
+                    </div>
                     <button type="button" @click="modalOpen = false" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
                         <X class="h-4 w-4" />
                     </button>
                 </div>
 
+                <!-- 1. Banner Promosi -->
                 <form v-if="moduleKey === 'banners'" @submit.prevent="submitCreate" class="space-y-3">
-                    <input v-model="bannerForm.title" type="text" required placeholder="Judul Banner" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
-                    <input v-model="bannerForm.subtitle" type="text" placeholder="Deskripsi Singkat" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
-                    <input v-model="bannerForm.cta_label" type="text" placeholder="Label Tombol CTA" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
-                    <input v-model="bannerForm.target_url" type="text" placeholder="URL Tujuan" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
-                    <button type="submit" class="w-full rounded-xl bg-[#0f4734] py-2.5 text-xs font-semibold text-white">Simpan Banner</button>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-slate-700">Judul Banner *</label>
+                        <input v-model="bannerForm.title" type="text" required placeholder="Contoh: Rekrutmen Relawan Siaga 2027" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-slate-700">Deskripsi Singkat</label>
+                        <input v-model="bannerForm.subtitle" type="text" placeholder="Kalimat ajakan singkat untuk peserta" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-slate-700">Teks Tombol</label>
+                            <input v-model="bannerForm.cta_label" type="text" placeholder="Lihat Detail" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-slate-700">Tautan Tujuan</label>
+                            <input v-model="bannerForm.target_url" type="text" placeholder="/kegiatan" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full rounded-xl bg-[#0f4734] py-2.5 text-xs font-semibold text-white hover:bg-[#0b3828]">{{ meta.btn }}</button>
                 </form>
 
+                <!-- 2. Siaga Mission Studio -->
                 <form v-else-if="moduleKey === 'missions'" @submit.prevent="submitCreate" class="space-y-3">
-                    <input v-model="missionForm.title" type="text" required placeholder="Judul Misi Siaga" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
-                    <textarea v-model="missionForm.description" rows="3" placeholder="Instruksi Misi" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
-                    <input v-model.number="missionForm.xp_reward" type="number" min="5" placeholder="XP Reward" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
-                    <button type="submit" class="w-full rounded-xl bg-[#0f4734] py-2.5 text-xs font-semibold text-white">Simpan Misi</button>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-slate-700">Judul Misi Harian *</label>
+                        <input v-model="missionForm.title" type="text" required placeholder="Contoh: Cek Kelengkapan Tas Siaga Keluarga" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-slate-700">Kategori Misi</label>
+                            <select v-model="missionForm.category" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
+                                <option value="Siaga Harian">Siaga Harian</option>
+                                <option value="Tas Siaga">Tas Siaga</option>
+                                <option value="P3K & Evakuasi">P3K & Evakuasi</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-slate-700">Bonus XP</label>
+                            <input v-model.number="missionForm.xp_reward" type="number" min="5" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-slate-700">Instruksi Pengerjaan</label>
+                        <textarea v-model="missionForm.description" rows="3" placeholder="Jelaskan langkah yang harus dilakukan peserta..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                    </div>
+                    <button type="submit" class="w-full rounded-xl bg-[#0f4734] py-2.5 text-xs font-semibold text-white hover:bg-[#0b3828]">{{ meta.btn }}</button>
                 </form>
 
-                <form v-else @submit.prevent="submitCreate" class="space-y-3">
-                    <div class="mb-2 flex gap-1">
-                        <span
-                            v-for="s in 5"
-                            :key="s"
-                            @click="builderStep = s"
-                            :class="builderStep === s ? 'bg-[#0f4734] text-white' : 'bg-slate-100 text-slate-600'"
-                            class="cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold"
+                <!-- 3. Kegiatan & Event (Builder 4 Langkah Jelas) -->
+                <form v-else-if="moduleKey === 'events'" @submit.prevent="submitCreate" class="space-y-4">
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <button
+                            v-for="(label, idx) in ['1. Identitas', '2. Lokasi', '3. Seleksi', '4. Selesai']"
+                            :key="idx"
+                            type="button"
+                            @click="builderStep = idx + 1"
+                            :class="builderStep === idx + 1 ? 'bg-[#0f4734] text-white' : 'bg-slate-100 text-slate-600'"
+                            class="rounded-lg py-1.5 text-[11px] font-semibold transition"
                         >
-                            Langkah {{ s }}
-                        </span>
+                            {{ label }}
+                        </button>
                     </div>
-                    <input v-model="eventForm.title" type="text" required placeholder="Nama Program / Kegiatan" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
-                    <div class="grid grid-cols-2 gap-2">
-                        <input v-model="eventForm.category" type="text" placeholder="Kategori (Volunteer/Event)" class="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
-                        <input v-model="eventForm.division" type="text" placeholder="Divisi" class="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+
+                    <div v-if="builderStep === 1" class="space-y-3">
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-slate-700">Nama Kegiatan / Program *</label>
+                            <input v-model="eventForm.title" type="text" required placeholder="Contoh: YOTA Disaster Resilience 2027" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="mb-1 block text-xs font-semibold text-slate-700">Kategori</label>
+                                <select v-model="eventForm.category" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
+                                    <option value="Volunteer">Volunteer</option>
+                                    <option value="Event">Event & Seminar</option>
+                                    <option value="Pelatihan">Pelatihan / Shortcourse</option>
+                                    <option value="Aksi Lapangan">Aksi Lapangan</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="mb-1 block text-xs font-semibold text-slate-700">Divisi / Folder</label>
+                                <select v-model="eventForm.division" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
+                                    <option value="Youth Development">Youth Development</option>
+                                    <option value="Environmental Conservation">Environmental Conservation</option>
+                                    <option value="Disaster Resilience">Disaster Resilience</option>
+                                    <option value="Community Empowerment">Community Empowerment</option>
+                                </select>
+                            </div>
+                        </div>
                     </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <input v-model="eventForm.location_name" type="text" placeholder="Lokasi Kegiatan" class="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
-                        <input v-model.number="eventForm.capacity" type="number" min="1" placeholder="Kuota" class="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+
+                    <div v-else-if="builderStep === 2" class="space-y-3">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="mb-1 block text-xs font-semibold text-slate-700">Lokasi Kegiatan</label>
+                                <input v-model="eventForm.location_name" type="text" placeholder="Contoh: Baleendah, Bandung" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                            </div>
+                            <div>
+                                <label class="mb-1 block text-xs font-semibold text-slate-700">Kuota Peserta</label>
+                                <input v-model.number="eventForm.capacity" type="number" min="1" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                            </div>
+                        </div>
+                        <label class="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                            <input v-model="eventForm.is_online" type="checkbox" class="rounded border-slate-300 text-[#0f4734]" />
+                            <span>Kegiatan dilaksanakan secara Online / Hybrid</span>
+                        </label>
                     </div>
-                    <textarea v-model="eventForm.description" rows="3" placeholder="Deskripsi singkat kegiatan..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
-                    <button type="submit" class="w-full rounded-xl bg-[#0f4734] py-2.5 text-xs font-semibold text-white">Buat Program</button>
+
+                    <div v-else-if="builderStep === 3" class="space-y-3">
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-slate-700">Mode Seleksi Peserta</label>
+                            <select v-model="eventForm.selection_mode" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs">
+                                <option value="manual">Seleksi Manual oleh Admin</option>
+                                <option value="auto">Langsung Diterima (Otomatis)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-slate-700">Deskripsi Singkat Kegiatan</label>
+                            <textarea v-model="eventForm.description" rows="3" placeholder="Tuliskan tujuan dan informasi penting kegiatan..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                        </div>
+                    </div>
+
+                    <div v-else class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-slate-700 space-y-1">
+                        <p class="font-bold text-[#0f4734]">Ringkasan Kegiatan Baru:</p>
+                        <p>Nama: <strong>{{ eventForm.title || '(Belum diisi)' }}</strong></p>
+                        <p>Kategori & Divisi: {{ eventForm.category }} · {{ eventForm.division }}</p>
+                        <p>Lokasi & Kuota: {{ eventForm.location_name || 'Online' }} · {{ eventForm.capacity }} peserta</p>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 pt-2">
+                        <button
+                            v-if="builderStep > 1"
+                            type="button"
+                            @click="builderStep--"
+                            class="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700"
+                        >
+                            Sebelumnya
+                        </button>
+                        <span v-else />
+                        <button
+                            v-if="builderStep < 4"
+                            type="button"
+                            @click="builderStep++"
+                            class="rounded-xl bg-[#0f4734] px-4 py-2 text-xs font-semibold text-white"
+                        >
+                            Lanjut
+                        </button>
+                        <button
+                            v-else
+                            type="submit"
+                            class="rounded-xl bg-[#0f4734] px-5 py-2 text-xs font-semibold text-white"
+                        >
+                            {{ meta.btn }}
+                        </button>
+                    </div>
+                </form>
+
+                <!-- 4. Formulir Kontekstual untuk Modul Lain (Materi Siaga, Challenge, Reward, Mitra, Ide, dll.) -->
+                <form v-else @submit.prevent="submitCreate" class="space-y-3">
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-slate-700">
+                            {{ moduleKey === 'resources' ? 'Judul Materi / Panduan Siaga *' : (moduleKey === 'rewards' ? 'Nama Hadiah / Voucher *' : (moduleKey === 'partners' ? 'Nama Organisasi Mitra / Sponsor *' : `Judul ${meta.title} *`)) }}
+                        </label>
+                        <input
+                            v-model="contextForm.title"
+                            type="text"
+                            required
+                            :placeholder="moduleKey === 'resources' ? 'Contoh: Panduan Isi Tas Siaga Bencana' : (moduleKey === 'rewards' ? 'Contoh: Voucher Kelas YOTA EDU' : 'Tuliskan judul di sini...')"
+                            class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                        />
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-slate-700">
+                                {{ moduleKey === 'resources' ? 'Topik Materi' : (moduleKey === 'rewards' ? 'Jenis Hadiah' : 'Kategori / Tipe') }}
+                            </label>
+                            <input
+                                v-model="contextForm.subType"
+                                type="text"
+                                :placeholder="moduleKey === 'resources' ? 'Gempa / Banjir / P3K' : (moduleKey === 'rewards' ? 'Voucher / Merchandise' : 'Umum')"
+                                class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                            />
+                        </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-slate-700">
+                                {{ moduleKey === 'rewards' ? 'Stok / Kuota' : 'Target / Kuota' }}
+                            </label>
+                            <input v-model.number="contextForm.quotaOrStock" type="number" min="1" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-slate-700">
+                            {{ moduleKey === 'resources' ? 'Tautan Dokumen / Video (Opsional)' : 'Tautan / Referensi (Opsional)' }}
+                        </label>
+                        <input v-model="contextForm.reference" type="text" placeholder="https://..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-slate-700">Keterangan / Isi Ringkas</label>
+                        <textarea v-model="contextForm.description" rows="3" placeholder="Tuliskan penjelasan lengkap di sini..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                    </div>
+
+                    <button type="submit" class="w-full rounded-xl bg-[#0f4734] py-2.5 text-xs font-semibold text-white hover:bg-[#0b3828]">
+                        {{ meta.btn }}
+                    </button>
                 </form>
             </div>
         </div>
