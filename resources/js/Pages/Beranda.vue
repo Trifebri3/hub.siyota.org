@@ -410,11 +410,21 @@ const displayEcoApps = computed(() => (props.ecosystemApps?.length ? props.ecosy
 
                 <div
                     :class="[
-                        'rounded-[14px] text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors duration-300',
+                        'relative overflow-hidden rounded-[14px] text-white p-5 sm:p-6 min-h-[150px] sm:min-h-[180px] flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors duration-300',
                         currentBannerBg,
                     ]"
                 >
-                    <div class="space-y-1.5 min-w-0 max-w-lg">
+                    <img
+                        v-if="currentBanner.image_url"
+                        :src="currentBanner.image_url"
+                        :alt="currentBanner.title"
+                        class="absolute inset-0 h-full w-full object-cover"
+                    />
+                    <div
+                        v-if="currentBanner.image_url"
+                        class="absolute inset-0 bg-gradient-to-r from-[#0d2620]/85 via-[#0d2620]/60 to-[#0d2620]/35"
+                    />
+                    <div class="relative z-10 space-y-1.5 min-w-0 max-w-lg">
                         <span
                             v-if="currentBanner.badge"
                             class="inline-block px-2 py-0.5 rounded-[6px] bg-white/15 text-[#E7D3A8] text-[10px] font-bold uppercase tracking-[0.06em]"
@@ -424,12 +434,12 @@ const displayEcoApps = computed(() => (props.ecosystemApps?.length ? props.ecosy
                         <h3 class="text-base sm:text-lg font-extrabold tracking-[-0.015em] text-white">
                             {{ currentBanner.title }}
                         </h3>
-                        <p class="text-xs text-white/80 leading-relaxed">
+                        <p class="text-xs text-white/85 leading-relaxed">
                             {{ currentBanner.subtitle }}
                         </p>
                     </div>
 
-                    <div class="shrink-0">
+                    <div class="relative z-10 shrink-0">
                         <Link
                             v-if="currentBanner.cta_url && currentBanner.cta_url.startsWith('/')"
                             :href="currentBanner.cta_url"
