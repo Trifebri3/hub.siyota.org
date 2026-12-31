@@ -10,8 +10,13 @@ import {
     ChevronRight,
     Compass,
     ExternalLink,
+    Gift,
+    Lightbulb,
+    MessageCircle,
     ShieldAlert,
+    Sprout,
     Target,
+    Ticket,
     Users,
 } from 'lucide-vue-next';
 
@@ -235,25 +240,117 @@ const xpPercent = computed(() => {
             </div>
 
             <!-- RIGHT SUMMARY PANEL (4 cols — V6 Desktop Spec) -->
-            <aside class="lg:col-span-4 space-y-5">
-                <!-- Level & XP Card -->
-                <div class="rounded-[12px] bg-white border border-[#D8E0DD] p-5 space-y-3">
+            <aside class="lg:col-span-4 space-y-4">
+                <!-- Card 1: Petualanganmu (Level & XP) -->
+                <div class="rounded-[12px] bg-white border border-[#D8E0DD] p-5 space-y-4">
                     <div class="flex items-center justify-between">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Progres Kontribusi</span>
-                        <span class="px-2.5 py-0.5 rounded-[7px] bg-[#163A35] text-[#E7D3A8] text-[11px] font-bold">
-                            Level {{ xpSummary?.level ?? 1 }}
+                        <h3 class="text-sm font-bold text-[#182B2A]">Petualanganmu</h3>
+                        <span class="px-2.5 py-1 rounded-[7px] bg-[#E8EFEA] text-[#17644E] text-[11px] font-bold tracking-wide uppercase">
+                            LEVEL {{ String(xpSummary?.level ?? 1).padStart(2, '0') }}
                         </span>
                     </div>
-                    <div class="flex items-baseline justify-between">
-                        <p class="text-2xl font-bold text-[#182B2A]">{{ xpSummary?.xp ?? 0 }} XP</p>
-                        <p class="text-[11px] text-slate-500">Target: {{ xpSummary?.next_level_xp ?? 150 }} XP</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-[10px] bg-[#E8EFEA] border border-[#D8E0DD] flex items-center justify-center shrink-0">
+                            <Award class="w-5 h-5 text-[#17644E]" />
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-[#182B2A] leading-tight">
+                                {{ (xpSummary?.level ?? 1) >= 6 ? 'Builder' : (xpSummary?.level ?? 1) >= 3 ? 'Explorer' : 'Starter' }}
+                            </p>
+                            <p class="text-xs text-slate-500 mt-0.5">Green Explorer</p>
+                        </div>
                     </div>
-                    <div class="w-full h-2 rounded-full bg-[#F3F5F4] overflow-hidden border border-[#D8E0DD]">
-                        <div class="h-full bg-[#17644E] transition-all" :style="{ width: `${xpPercent}%` }" />
+                    <div class="space-y-2">
+                        <div class="w-full h-2 rounded-full bg-[#E8EFEA] overflow-hidden">
+                            <div class="h-full bg-[#17644E] rounded-full transition-all" :style="{ width: `${xpPercent}%` }" />
+                        </div>
+                        <div class="flex items-center justify-between text-xs font-bold text-[#182B2A]">
+                            <span>{{ new Intl.NumberFormat('id-ID').format(xpSummary?.xp ?? 0) }} XP</span>
+                            <span class="text-slate-600">{{ new Intl.NumberFormat('id-ID').format(xpSummary?.next_level_xp ?? 150) }} XP</span>
+                        </div>
                     </div>
-                    <p class="text-[11px] text-slate-500">
-                        {{ stats?.journeyCount ?? 0 }} catatan portofolio &amp; keikutsertaan tervalidasi.
-                    </p>
+                    <Link
+                        href="/profil"
+                        class="block w-full text-center py-2.5 rounded-[10px] border border-[#D8E0DD] hover:border-[#17644E] text-xs font-bold text-[#182B2A] transition"
+                    >
+                        Lihat peta petualangan
+                    </Link>
+                </div>
+
+                <!-- Card 2: Misi pilihan minggu ini -->
+                <div class="rounded-[12px] bg-white border border-[#D8E0DD] p-5 space-y-4">
+                    <h3 class="text-sm font-bold text-[#182B2A]">Misi pilihan minggu ini</h3>
+                    <div class="space-y-3">
+                        <template v-if="missions?.length">
+                            <div
+                                v-for="(m, idx) in missions.slice(0, 3)"
+                                :key="m.id"
+                                class="flex items-center gap-3 text-xs font-medium text-[#182B2A]"
+                            >
+                                <CheckCircle2 v-if="m.completed_today || idx === 0" class="w-4 h-4 text-[#17644E] shrink-0" />
+                                <Sprout v-else-if="idx === 1" class="w-4 h-4 text-[#17644E] shrink-0" />
+                                <Lightbulb v-else class="w-4 h-4 text-[#17644E] shrink-0" />
+                                <span class="truncate">{{ m.title }}</span>
+                            </div>
+                        </template>
+                        <template v-else>
+                            <div class="flex items-center gap-3 text-xs font-medium text-[#182B2A]">
+                                <CheckCircle2 class="w-4 h-4 text-[#17644E] shrink-0" />
+                                <span>Kenali minatmu</span>
+                            </div>
+                            <div class="flex items-center gap-3 text-xs font-medium text-[#182B2A]">
+                                <Sprout class="w-4 h-4 text-[#17644E] shrink-0" />
+                                <span>Ikuti 1 aksi lingkungan</span>
+                            </div>
+                            <div class="flex items-center gap-3 text-xs font-medium text-[#182B2A]">
+                                <Lightbulb class="w-4 h-4 text-[#17644E] shrink-0" />
+                                <span>Bagikan satu gagasan</span>
+                            </div>
+                        </template>
+                    </div>
+                    <Link
+                        href="/siaga"
+                        class="block w-full text-center py-2.5 rounded-[10px] bg-[#17644E] hover:bg-[#135240] text-white text-xs font-bold transition"
+                    >
+                        Lihat misi
+                    </Link>
+                </div>
+
+                <!-- Card 3: Agenda & pesan -->
+                <div class="rounded-[12px] bg-white border border-[#D8E0DD] p-5 space-y-2">
+                    <h3 class="text-sm font-bold text-[#182B2A] mb-2">Agenda &amp; pesan</h3>
+                    <div class="divide-y divide-[#F3F5F4]">
+                        <Link
+                            href="/kegiatan"
+                            class="py-3 flex items-center justify-between text-xs font-bold text-[#182B2A] hover:text-[#17644E] transition"
+                        >
+                            <span class="flex items-center gap-3">
+                                <Ticket class="w-4 h-4 text-[#17644E]" />
+                                <span>Tiket aktif</span>
+                            </span>
+                            <ChevronRight class="w-4 h-4 text-slate-400" />
+                        </Link>
+                        <Link
+                            href="/pesan"
+                            class="py-3 flex items-center justify-between text-xs font-bold text-[#182B2A] hover:text-[#17644E] transition"
+                        >
+                            <span class="flex items-center gap-3">
+                                <MessageCircle class="w-4 h-4 text-[#17644E]" />
+                                <span>Pesan &amp; undangan</span>
+                            </span>
+                            <ChevronRight class="w-4 h-4 text-slate-400" />
+                        </Link>
+                        <Link
+                            href="/profil"
+                            class="py-3 flex items-center justify-between text-xs font-bold text-[#182B2A] hover:text-[#17644E] transition"
+                        >
+                            <span class="flex items-center gap-3">
+                                <Gift class="w-4 h-4 text-[#17644E]" />
+                                <span>Koleksi reward</span>
+                            </span>
+                            <ChevronRight class="w-4 h-4 text-slate-400" />
+                        </Link>
+                    </div>
                 </div>
 
                 <!-- Siaga Daily Status Card -->
