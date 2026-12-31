@@ -208,6 +208,19 @@ const openStudioTab = (tab) => {
     }
 };
 
+const runSingleAction = (id, action) => {
+    router.post('/admin/people/bulk', { ids: [id], action }, { preserveScroll: true });
+};
+
+const reviewCounts = computed(() => {
+    const list = filteredApplications.value;
+    return {
+        pending: list.filter((a) => a.status === 'submitted' || a.status === 'pending').length,
+        approved: list.filter((a) => a.status === 'approved').length,
+        rejected: list.filter((a) => a.status === 'rejected').length,
+    };
+});
+
 const activeFeatureCount = computed(() => props.featureToggles.filter((f) => f.is_enabled).length);
 </script>
 
@@ -640,16 +653,17 @@ const activeFeatureCount = computed(() => props.featureToggles.filter((f) => f.i
             </div>
         </template>
 
-        <!-- 3. PEOPLE -->
+        <!-- 3. PEOPLE / SELEKSI & REVIEW KANDIDAT -->
         <template v-if="activeMenu === 'people'">
             <div class="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">People / Database Peserta</div>
-                    <h1 class="text-xl font-extrabold text-[#192D28]">Pengajuan &amp; Anggota HUB</h1>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Seleksi &amp; Database Peserta</div>
+                    <h1 class="text-xl font-extrabold text-[#192D28]">Review Kandidat</h1>
+                    <p class="text-xs text-[#64748B]">Satu daftar peserta; tahap, status, dan keputusan terlihat jelas.</p>
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="button" @click="runBulk('approve')" :disabled="!selectedIds.length" class="px-3 py-1.5 rounded-[7px] bg-[#17644E] disabled:opacity-40 text-white text-xs font-semibold">
-                        Loloskan ({{ selectedIds.length }})
+                        Terima Terpilih ({{ selectedIds.length }})
                     </button>
                     <button type="button" @click="runBulk('reject')" :disabled="!selectedIds.length" class="px-3 py-1.5 rounded-[7px] border border-rose-200 disabled:opacity-40 text-rose-700 text-xs font-semibold">
                         Tolak ({{ selectedIds.length }})
@@ -657,20 +671,43 @@ const activeFeatureCount = computed(() => props.featureToggles.filter((f) => f.i
                 </div>
             </div>
 
+            <!-- Summary Pills -->
+            <div class="flex flex-wrap gap-2 text-xs">
+                <span class="px-3 py-1.5 rounded-[8px] bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] font-bold">{{ reviewCounts.pending }} perlu review</span>
+                <span class="px-3 py-1.5 rounded-[8px] bg-[#E8F0EC] border border-[#C5DDD4] text-[#17644E] font-bold">{{ reviewCounts.approved }} diterima</span>
+                <span class="px-3 py-1.5 rounded-[8px] bg-slate-100 border border-slate-200 text-slate-700 font-bold">{{ reviewCounts.rejected }} ditolak / tunggu</span>
+            </div>
+
             <div class="bg-white border border-[#DCE3DF] rounded-[10px] overflow-x-auto">
                 <table class="w-full text-left text-xs">
                     <thead class="bg-[#F8FAF9] text-[#64748B] uppercase text-[10.5px] border-b border-[#DCE3DF]">
-                        <tr><th class="px-3 py-2.5 w-8"></th><th class="px-4 py-2.5">Nama</th><th class="px-4 py-2.5">Minat / Program</th><th class="px-4 py-2.5">Domisili</th><th class="px-4 py-2.5">Status</th></tr>
+                        <tr><th class="px-3 py-2.5 w-8"></th><th class="px-4 py-2.5">Nama</th><th class="px-4 py-2.5">Tahap aktif</th><th class="px-4 py-2.5">Status</th><th class="px-4 py-2.5">Reviewer</th><th class="px-4 py-2.5">Aksi</th></tr>
                     </thead>
                     <tbody class="divide-y divide-[#EEF2F0]">
-                        <tr v-for="a in filteredApplications" :key="a.id">
+                        <tr v-for="a in filteredApplications" :key="a.id" class="hover:bg-[#FAFDFB]">
                             <td class="px-3 py-2.5"><input type="checkbox" :checked="selectedIds.includes(a.id)" @change="toggleSelect(a.id)"></td>
-                            <td class="px-4 py-2.5"><div class="font-bold">{{ a.full_name }}</div><div class="text-[11px] text-[#64748B]">{{ a.email }}</div></td>
-                            <td class="px-4 py-2.5">{{ a.program }}</td>
-                            <td class="px-4 py-2.5">{{ a.region }}</td>
-                            <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded bg-[#E8F0EC] text-[#17644E] font-bold text-[10.5px]">{{ a.status }}</span></td>
+                            <td class="px-4 py-2.5">
+                                <div class="font-bold text-[#192D28]">{{ a.full_name }}</div>
+                                <div class="text-[11px] text-[#64748B]">{{ a.email }} · {{ a.region }}</div>
+                            </td>
+                            <td class="px-4 py-2.5 font-semibold text-[#153C34]">{{ a.program }}</td>
+                            <td class="px-4 py-2.5">
+                                <span
+                                    class="px-2 py-0.5 rounded font-bold text-[10.5px]"
+                                    :class="a.status === 'approved' ? 'bg-[#E8F0EC] text-[#17644E]' : a.status === 'rejected' ? 'bg-rose-50 text-rose-700' : 'bg-[#FFFBEB] text-[#92400E]'"
+                                >
+                                    {{ a.status === 'approved' ? 'Diterima' : a.status === 'rejected' ? 'Ditolak' : 'Perlu review' }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-2.5 text-[#64748B]">Tim program</td>
+                            <td class="px-4 py-2.5">
+                                <div class="flex items-center gap-1.5">
+                                    <button type="button" @click="runSingleAction(a.id, 'approve')" class="px-2.5 py-1 rounded bg-[#17644E] hover:bg-[#114D3B] text-white text-[11px] font-semibold">Terima</button>
+                                    <button type="button" @click="runSingleAction(a.id, 'reject')" class="px-2.5 py-1 rounded border border-rose-200 text-rose-700 hover:bg-rose-50 text-[11px] font-semibold">Tolak</button>
+                                </div>
+                            </td>
                         </tr>
-                        <tr v-if="!filteredApplications.length"><td colspan="5" class="px-4 py-6 text-center text-[#64748B]">Belum ada pengajuan masuk.</td></tr>
+                        <tr v-if="!filteredApplications.length"><td colspan="6" class="px-4 py-6 text-center text-[#64748B]">Belum ada pengajuan kandidat masuk.</td></tr>
                     </tbody>
                 </table>
             </div>
