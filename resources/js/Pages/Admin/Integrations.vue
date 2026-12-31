@@ -1,6 +1,7 @@
 <script setup>
 import { Head, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import AdminGuideCard from '@/Components/AdminGuideCard.vue';
 import { CheckCircle2, RefreshCw, Sliders, Waypoints } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -31,6 +32,15 @@ const toggleIntegration = (program, field) => {
 
     <AdminLayout active-page="integrations" breadcrumb="Kontrol / Integrasi Eksternal">
         <div class="space-y-6">
+            <AdminGuideCard
+                title="Catatan Halaman Integrasi Eksternal"
+                summary="Kontrol koneksi data antara YOTA HUB dengan SIYOTA ID, YOTA OS, dan YOTA EDU, serta saklar fitur global."
+                :steps="[
+                    { action: 'Matikan / Nyalakan fitur publik HUB', detail: 'Klik tombol Aktif / Nonaktif pada Global Feature Control sesuai kebutuhan.' },
+                    { action: 'Hubungkan program ke OS atau EDU', detail: 'Klik tombol OS atau EDU di baris program pada bagian bawah untuk menyalakan/memutuskan sinkronisasi.' },
+                    { action: 'Sinkronisasi manual darurat', detail: 'Klik Rekonsiliasi Sync Sekarang di kanan atas jika ada antrean data yang tertunda.' }
+                ]"
+            />
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 class="text-xl font-bold text-slate-900">SIYOTA Integration Center</h1>

@@ -2,6 +2,7 @@
 import { reactive } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import AdminGuideCard from '@/Components/AdminGuideCard.vue';
 import { Check, KeyRound, ShieldCheck } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -56,6 +57,15 @@ const saveAccess = (userId) => {
 
     <AdminLayout active-page="access" breadcrumb="Kontrol / Akses & Delegasi">
         <div class="space-y-6">
+            <AdminGuideCard
+                title="Catatan Halaman Akses & Delegasi"
+                summary="Atur menu apa saja yang boleh dibuka oleh masing-masing Admin Program tanpa mempengaruhi akun Super Admin."
+                :steps="[
+                    { action: 'Ubah peran menjadi Admin Program', detail: 'Pilih Admin Program pada dropdown peran di sebelah kanan nama pengguna.' },
+                    { action: 'Pilih modul & program yang diizinkan', detail: 'Klik tombol modul (misal: Kegiatan & Presensi) dan pilih program khusus jika admin hanya mengurus 1 program.' },
+                    { action: 'Wajib klik Simpan', detail: 'Setiap perubahan pada kartu pengguna baru berlaku setelah tombol Simpan ditekan.' }
+                ]"
+            />
             <div>
                 <h1 class="text-xl font-bold text-slate-900">Akses & Delegasi Admin</h1>
                 <p class="text-xs text-slate-500">Atur peran, izin modul, dan penugasan program untuk setiap pengelola tanpa membuat akun baru.</p>

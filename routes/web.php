@@ -62,6 +62,7 @@ Route::post('/siaga/quiz', [SiagaController::class, 'submitQuiz'])->name('hub.si
 // SIYOTA Admin & Super Admin Management System
 Route::get('/admin', [AdminStudioController::class, 'dashboard'])->name('hub.admin.index');
 Route::get('/super-admin', [AdminStudioController::class, 'dashboard'])->name('hub.super-admin.index');
+Route::get('/admin/guide', [AdminStudioController::class, 'guide'])->name('hub.admin.guide');
 Route::get('/admin/studio', [AdminStudioController::class, 'dashboard'])->name('hub.admin.studio');
 Route::get('/admin/folders', [AdminStudioController::class, 'folders'])->name('hub.admin.folders');
 Route::get('/admin/folders/{folder}', [AdminStudioController::class, 'folders'])->name('hub.admin.folders.show');

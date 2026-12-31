@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import AdminGuideCard from '@/Components/AdminGuideCard.vue';
 import {
     AlertTriangle,
     Download,
@@ -198,6 +199,15 @@ const toggleItemStatus = (item) => {
 
     <AdminLayout :active-page="moduleKey" :breadcrumb="`${meta.group} / ${meta.title}`">
         <div class="space-y-6">
+            <AdminGuideCard
+                :title="`Catatan Modul ${meta.title}`"
+                :summary="meta.desc"
+                :steps="[
+                    { action: 'Menambah data baru', detail: 'Klik tombol + Tambah Baru di kanan atas untuk membuat item baru pada modul ini.' },
+                    { action: 'Mengubah status (Publish / Draft / Aktif)', detail: 'Klik tombol Ubah Status pada kolom Aksi di baris tabel yang ingin diubah.' },
+                    { action: 'Mengunduh data ke Excel/CSV', detail: 'Gunakan kotak pencarian atau filter status terlebih dahulu, lalu klik Ekspor CSV.' }
+                ]"
+            />
             <div v-if="meta.sensitive && !isSuper" class="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
                 <AlertTriangle class="h-4 w-4 shrink-0 text-amber-600" />
                 <span>Modul ini bersifat sensitif dan hanya dapat diubah oleh Super Admin.</span>

@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import AdminGuideCard from '@/Components/AdminGuideCard.vue';
 import {
     Camera,
     CameraOff,
@@ -134,6 +135,15 @@ const filteredRegistrations = computed(() => {
 
     <AdminLayout active-page="attendance" breadcrumb="Operasi HUB / Scanner Presensi">
         <div class="space-y-6">
+            <AdminGuideCard
+                title="Catatan Halaman Scanner Presensi"
+                summary="Gunakan kamera perangkat untuk scan QR tiket peserta atau ketik kode tiket secara manual saat acara berlangsung."
+                :steps="[
+                    { action: 'Pilih jenis checkpoint dulu', detail: 'Di pojok kanan atas, pilih 01 Check-in untuk datang atau 02 Check-out untuk pulang.' },
+                    { action: 'Scan dengan kamera', detail: 'Klik Buka Kamera, arahkan ke QR tiket peserta. Sistem otomatis mencatat kehadiran.' },
+                    { action: 'Jika kamera bermasalah', detail: 'Ketik kode tiket (contoh: YT-XXXXXXXX) pada kolom Verifikasi Kode Manual, lalu klik Validasi & Check-in Peserta.' }
+                ]"
+            />
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 class="text-xl font-bold text-slate-900">Scanner Presensi Live</h1>

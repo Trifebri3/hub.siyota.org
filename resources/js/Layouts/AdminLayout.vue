@@ -177,6 +177,15 @@ const signOut = () => router.post('/auth/logout');
                     <Folder class="w-4 h-4 shrink-0" />
                     <span>Folder program</span>
                 </Link>
+                <Link
+                    href="/admin/guide"
+                    class="flex items-center gap-2.5 px-2.5 py-2.5 rounded-[7px] text-[13px] font-semibold transition"
+                    :class="activePage === 'guide' ? 'bg-[#285648] text-white shadow-[inset_3px_0_0_#C1A46D]' : 'text-[#DDE9E0] hover:bg-[#275146]'"
+                    @click="mobileOpen = false"
+                >
+                    <BookOpen class="w-4 h-4 shrink-0" />
+                    <span>Panduan Admin</span>
+                </Link>
 
                 <div v-for="g in groups" :key="g.id">
                     <button

@@ -69,6 +69,13 @@ class AdminStudioController extends Controller
         return Inertia::render('Admin/Dashboard', $this->buildSharedPayload($request, $user));
     }
 
+    public function guide(Request $request): Response
+    {
+        $user = $this->authorizeAdmin($request);
+
+        return Inertia::render('Admin/Guide', $this->buildSharedPayload($request, $user));
+    }
+
     public function folders(Request $request, ?string $folder = null): Response
     {
         $user = $this->authorizeAdmin($request);

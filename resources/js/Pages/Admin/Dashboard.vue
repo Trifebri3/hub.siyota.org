@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import AdminGuideCard from '@/Components/AdminGuideCard.vue';
 import {
     Activity,
     ArrowRight,
@@ -53,6 +54,15 @@ const openReports = computed(() => props.reports.filter((r) => (r.status || 'ope
 
     <AdminLayout active-page="dashboard" breadcrumb="Ringkasan Ekosistem">
         <div class="space-y-6">
+            <AdminGuideCard
+                title="Catatan Penggunaan Ringkasan Admin"
+                summary="Halaman ini menampilkan kondisi terbaru seluruh program, pendaftar, dan sinkronisasi lintas sistem."
+                :steps="[
+                    { action: 'Mau buat event/volunteer baru?', detail: 'Buka menu Operasi HUB -> Kegiatan & event di sidebar kiri, lalu klik + Tambah Baru.' },
+                    { action: 'Mau cek pendaftar menunggu review?', detail: 'Lihat blok Antrean Tindakan di bawah atau buka Kontrol -> Pusat persetujuan.' },
+                    { action: 'Mau baca panduan lengkap semua menu?', detail: 'Klik menu Panduan Admin di sidebar kiri untuk daftar skenario lengkap.' }
+                ]"
+            />
             <!-- Hero -->
             <section class="rounded-2xl border border-emerald-900/15 bg-gradient-to-br from-[#0f4734] via-[#13563f] to-[#0b3325] p-6 text-white shadow-sm">
                 <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">

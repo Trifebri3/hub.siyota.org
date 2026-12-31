@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import AdminGuideCard from '@/Components/AdminGuideCard.vue';
 import { CheckCircle2, Clock, ShieldAlert, XCircle } from 'lucide-vue-next';
 
 const props = defineProps({
@@ -49,6 +50,15 @@ const resolveReport = (reportId, resolution = 'resolved') => {
 
     <AdminLayout active-page="approvals" breadcrumb="Kontrol / Pusat Persetujuan">
         <div class="space-y-6">
+            <AdminGuideCard
+                title="Catatan Halaman Pusat Persetujuan"
+                summary="Semua pendaftar baru yang menunggu verifikasi dan laporan moderasi terkumpul di sini."
+                :steps="[
+                    { action: 'Setujui / Tolak satu per satu', detail: 'Klik tombol Setujui atau Tolak langsung di sebelah kanan nama pendaftar.' },
+                    { action: 'Proses banyak pendaftar sekaligus', detail: 'Centang kotak di kiri beberapa pendaftar, lalu klik Loloskan atau Tolak di pojok kanan atas.' },
+                    { action: 'Tindak lanjuti laporan', detail: 'Pada bagian bawah, klik Tandai Selesai setelah laporan konten/pengguna ditangani.' }
+                ]"
+            />
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 class="text-xl font-bold text-slate-900">Pusat Persetujuan</h1>

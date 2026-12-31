@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from 'vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import AdminGuideCard from '@/Components/AdminGuideCard.vue';
 import {
     KeyRound,
     Search,
@@ -96,6 +97,15 @@ const submitCreateUser = () => {
 
     <AdminLayout active-page="directory" breadcrumb="Kontrol / Management User">
         <div class="space-y-6">
+            <AdminGuideCard
+                title="Catatan Halaman Management User"
+                summary="Gunakan halaman ini untuk membuat akun baru, mengubah peran (Member/Admin/Super Admin), atau mencoba tampilan akun user lain."
+                :steps="[
+                    { action: 'Cara membuat akun baru', detail: 'Klik tombol + Buat Akun (Sinkron Core). Akun otomatis terdaftar di SIYOTA Core SSO.' },
+                    { action: 'Cara masuk sebagai user lain (Impersonate)', detail: 'Klik tombol Impersonate di sebelah kanan baris user. Untuk kembali, klik Kembali ke Super Admin di banner kuning atas.' },
+                    { action: 'Cara menonaktifkan / mengaktifkan akun', detail: 'Klik badge status (active / suspended) di kolom Status untuk mengganti status akun secara instan.' }
+                ]"
+            />
             <!-- Header -->
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
