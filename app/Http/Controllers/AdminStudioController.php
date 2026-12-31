@@ -156,6 +156,17 @@ class AdminStudioController extends Controller
             ? RegistrationApplication::where('status', 'submitted')->count()
             : 0;
 
+        $registrationsList = Schema::hasTable('event_registrations')
+            ? EventRegistration::with('event')->latest()->limit(60)->get()->map(fn ($r) => [
+                'id' => $r->id,
+                'event_id' => $r->event_id,
+                'core_user_id' => $r->core_user_id,
+                'status' => $r->status,
+                'checked_in_at' => $r->checked_in_at?->format('H:i'),
+                'event_title' => $r->event?->title ?? '-',
+            ])->values()
+            : collect();
+
         return Inertia::render('AdminStudio', [
             'workspaceMode' => $request->is('super-admin*') && $user->isSuperAdmin() ? 'super_admin' : ($user->isSuperAdmin() ? 'super_admin' : 'admin'),
             'stats' => [
@@ -172,6 +183,7 @@ class AdminStudioController extends Controller
             'banners' => Schema::hasTable('hub_banners') ? HubBanner::orderBy('sort_order')->get() : [],
             'missions' => Schema::hasTable('hub_missions') ? HubMission::latest()->get() : [],
             'featureToggles' => $featureToggles,
+            'registrationsList' => $registrationsList,
             'reports' => Schema::hasTable('reports') ? Report::latest()->limit(30)->get() : [],
             'auditLogs' => Schema::hasTable('hub_audit_logs') ? HubAuditLog::latest('created_at')->limit(25)->get() : [],
             'ecosystemStats' => [
@@ -419,5 +431,17 @@ class AdminStudioController extends Controller
         $this->logAudit($user, "Menyelesaikan laporan moderasi ({$report->reason})", 'report', (string) $report->id);
 
         return back()->with('flash_success', 'Laporan moderasi ditandai selesai.');
+    }
+
+    public function manualCheckin(Request $request, EventRegistration $registration): RedirectResponse
+    {
+        $user = $this->authorizeAdmin($request, 'programs');
+        $registration->update([
+            'status' => 'checked_in',
+            'checked_in_at' => now(),
+        ]);
+        $this->logAudit($user, "Verifikasi manual presensi peserta ({$registration->id})", 'event_registration', (string) $registration->id);
+
+        return back()->with('flash_success', 'Presensi peserta berhasil diverifikasi secara manual.');
     }
 }

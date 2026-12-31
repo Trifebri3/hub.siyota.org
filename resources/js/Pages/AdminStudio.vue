@@ -16,6 +16,7 @@ const props = defineProps({
     banners: { type: Array, default: () => [] },
     missions: { type: Array, default: () => [] },
     featureToggles: { type: Array, default: () => [] },
+    registrationsList: { type: Array, default: () => [] },
     reports: { type: Array, default: () => [] },
     auditLogs: { type: Array, default: () => [] },
     ecosystemStats: { type: Object, default: () => ({ os_synced: 0, edu_synced: 0, id_synced: 0, pending_events: 0, failed_events: 0, recent_events: [] }) },
@@ -26,6 +27,7 @@ const workspacePreview = ref(props.workspaceMode);
 const searchQuery = ref('');
 const studioProgramId = ref(null);
 const studioTab = ref('overview');
+const attendanceMode = ref('config');
 const selectedIds = ref([]);
 const showCreateModal = ref(false);
 
@@ -657,7 +659,69 @@ const activeFeatureCount = computed(() => props.featureToggles.filter((f) => f.i
                     </template>
 
                     <template v-else-if="studioTab === 'attendance'">
-                        <div class="grid lg:grid-cols-[1.15fr_.85fr] gap-5 items-start">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#EEF2F0]">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-[#192D28]">{{ attendanceMode === 'live' ? 'Presensi Live &amp; Check-in' : 'Konfigurasi Presensi' }}</h3>
+                                <p class="text-[11px] text-[#64748B]">{{ attendanceMode === 'live' ? 'Pantau checkpoint per peserta, dengan fallback manual dan audit.' : 'Jumlah checkpoint, metode, zona dan jendela waktu dipilih per program.' }}</p>
+                            </div>
+                            <div class="flex items-center gap-1.5 bg-[#F4F6F5] p-1 rounded-[8px] border border-[#DCE3DF] text-xs">
+                                <button type="button" @click="attendanceMode = 'config'" class="px-3 py-1 rounded-[6px] font-semibold" :class="attendanceMode === 'config' ? 'bg-[#153C34] text-white' : 'text-[#475569]'">Konfigurasi</button>
+                                <button type="button" @click="attendanceMode = 'live'" class="px-3 py-1 rounded-[6px] font-semibold" :class="attendanceMode === 'live' ? 'bg-[#153C34] text-white' : 'text-[#475569]'">Presensi Live</button>
+                            </div>
+                        </div>
+
+                        <div v-if="attendanceMode === 'live'" class="grid lg:grid-cols-[1.15fr_.85fr] gap-5 items-start">
+                            <div class="space-y-3">
+                                <div class="flex flex-wrap gap-2 text-[11px]">
+                                    <span v-for="(cp, idx) in (studioForm.attendance_config.checkpoints || [])" :key="idx" class="px-2.5 py-1 rounded-[6px] font-bold" :class="idx === 0 ? 'bg-[#E8F0EC] text-[#17644E]' : 'bg-[#FFFBEB] text-[#92400E]'">
+                                        {{ cp.title }} · {{ idx === 0 ? 'aktif' : 'menunggu' }}
+                                    </span>
+                                </div>
+                                <div class="space-y-2">
+                                    <div
+                                        v-for="reg in registrationsList.filter((r) => r.event_id === activeProgram.id)"
+                                        :key="reg.id"
+                                        class="p-3.5 rounded-[10px] border border-[#DCE3DF] bg-white flex items-center justify-between gap-3 text-xs"
+                                    >
+                                        <div>
+                                            <div class="font-bold text-[#192D28]">Peserta #{{ String(reg.id).slice(0, 8) }}</div>
+                                            <div class="text-[11px] text-[#64748B]">
+                                                {{ reg.status === 'checked_in' ? `Check-in ${reg.checked_in_at || ''} WIB · terverifikasi` : 'Belum check-in · menunggu validasi' }}
+                                            </div>
+                                        </div>
+                                        <button
+                                            v-if="reg.status !== 'checked_in'"
+                                            type="button"
+                                            @click="router.patch(`/admin/registrations/${reg.id}/checkin`, {}, { preserveScroll: true })"
+                                            class="px-3 py-1.5 rounded-[7px] bg-[#17644E] text-white text-[11px] font-semibold"
+                                        >
+                                            Verifikasi manual
+                                        </button>
+                                        <span v-else class="px-2.5 py-1 rounded bg-[#E8F0EC] text-[#17644E] text-[11px] font-bold">Hadir</span>
+                                    </div>
+                                    <div v-if="!registrationsList.filter((r) => r.event_id === activeProgram.id).length" class="p-4 rounded-[10px] border border-dashed border-[#DCE3DF] text-xs text-[#64748B] text-center">
+                                        Belum ada peserta terdaftar untuk check-in pada kegiatan ini.
+                                    </div>
+                                </div>
+                                <div class="p-3.5 rounded-[10px] border border-[#DCE3DF] bg-[#FAFDFB] text-xs">
+                                    <div class="font-bold text-[#153C34]">Audit presensi</div>
+                                    <div class="text-[11px] text-[#64748B]">Waktu, checkpoint, metode, petugas, serta alasan perubahan tercatat di Audit Trail.</div>
+                                </div>
+                            </div>
+
+                            <div class="p-5 rounded-[12px] border border-[#DCE3DF] bg-white text-center space-y-3">
+                                <div class="text-sm font-extrabold text-[#192D28]">QR Presensi Kegiatan</div>
+                                <div class="w-28 h-28 mx-auto rounded-[10px] border border-[#DCE3DF] bg-[#F8FAF9] grid place-items-center p-2">
+                                    <svg viewBox="0 0 24 24" class="w-20 h-20 text-[#153C34]" fill="currentColor">
+                                        <path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm10 0h2v2h-2v-2zm2 2h2v2h-2v-2zm-2 2h2v2h-2v-2zm4-4h2v2h-2v-2zm0 4h2v2h-2v-2z"/>
+                                    </svg>
+                                </div>
+                                <p class="text-[11px] text-[#64748B]">Kode QR terikat dengan ID kegiatan dan divalidasi di server saat peserta check-in.</p>
+                                <button type="button" @click="attendanceMode = 'config'" class="w-full py-2 rounded-[8px] border border-[#DCE3DF] text-xs font-semibold">Konfigurasi checkpoint</button>
+                            </div>
+                        </div>
+
+                        <div v-else class="grid lg:grid-cols-[1.15fr_.85fr] gap-5 items-start">
                             <!-- Left: Checkpoint kegiatan -->
                             <div class="space-y-3.5">
                                 <div class="flex items-center justify-between gap-2">
