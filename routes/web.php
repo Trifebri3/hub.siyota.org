@@ -60,6 +60,7 @@ Route::patch('/admin/programs/{event}/config', [AdminStudioController::class, 's
 Route::patch('/admin/programs/{event}/integration', [EcosystemIntegrationController::class, 'saveProgramIntegration'])->name('hub.admin.programs.integration');
 Route::post('/admin/integrations/reconcile', [EcosystemIntegrationController::class, 'reconcile'])->name('hub.admin.integrations.reconcile');
 Route::post('/admin/people/bulk', [AdminStudioController::class, 'bulkPeopleAction'])->name('hub.admin.people.bulk');
+Route::patch('/admin/reports/{report}/resolve', [AdminStudioController::class, 'resolveReport'])->name('hub.admin.reports.resolve');
 Route::patch('/admin/users/{hubUser}/access', [AdminStudioController::class, 'updateUserAccess'])->name('hub.admin.users.access');
 Route::patch('/admin/features/{key}/toggle', [AdminStudioController::class, 'toggleFeature'])->name('hub.admin.features.toggle');
 Route::post('/admin/studio/banners', [AdminStudioController::class, 'storeBanner'])->name('hub.admin.banners.store');

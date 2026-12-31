@@ -14,6 +14,7 @@ use App\Models\HubMission;
 use App\Models\HubProgramConfig;
 use App\Models\HubUser;
 use App\Models\RegistrationApplication;
+use App\Models\Report;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -171,6 +172,7 @@ class AdminStudioController extends Controller
             'banners' => Schema::hasTable('hub_banners') ? HubBanner::orderBy('sort_order')->get() : [],
             'missions' => Schema::hasTable('hub_missions') ? HubMission::latest()->get() : [],
             'featureToggles' => $featureToggles,
+            'reports' => Schema::hasTable('reports') ? Report::latest()->limit(30)->get() : [],
             'auditLogs' => Schema::hasTable('hub_audit_logs') ? HubAuditLog::latest('created_at')->limit(25)->get() : [],
             'ecosystemStats' => [
                 'os_synced' => Schema::hasTable('ecosystem_sync_events') ? EcosystemSyncEvent::where('source_platform', 'os')->count() : 0,
@@ -407,6 +409,15 @@ class AdminStudioController extends Controller
         $mission->update(['is_active' => ! $mission->is_active]);
         $this->logAudit($user, "Mengubah status misi: {$mission->title}", 'hub_mission', (string) $mission->id);
 
-        return back()->with('flash_success', 'Status misi diperbarui.');
+        return back()->with('flash_success', "Status misi diperbarui.");
+    }
+
+    public function resolveReport(Request $request, Report $report): RedirectResponse
+    {
+        $user = $this->authorizeAdmin($request, 'people');
+        $report->update(['status' => 'resolved']);
+        $this->logAudit($user, "Menyelesaikan laporan moderasi ({$report->reason})", 'report', (string) $report->id);
+
+        return back()->with('flash_success', 'Laporan moderasi ditandai selesai.');
     }
 }

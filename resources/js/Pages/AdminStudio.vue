@@ -2,7 +2,10 @@
 import { computed, reactive, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
-import { CheckCircle2, Plus, SlidersHorizontal, Trash2, X } from 'lucide-vue-next';
+import {
+    Award, BarChart3, ChevronRight, ClipboardCheck, Gift, Handshake,
+    MapPin, Megaphone, Network, ShieldCheck, SlidersHorizontal, Trash2, Trophy, Ticket, X,
+} from 'lucide-vue-next';
 
 const props = defineProps({
     workspaceMode: { type: String, default: 'super_admin' },
@@ -13,6 +16,7 @@ const props = defineProps({
     banners: { type: Array, default: () => [] },
     missions: { type: Array, default: () => [] },
     featureToggles: { type: Array, default: () => [] },
+    reports: { type: Array, default: () => [] },
     auditLogs: { type: Array, default: () => [] },
     ecosystemStats: { type: Object, default: () => ({ os_synced: 0, edu_synced: 0, id_synced: 0, pending_events: 0, failed_events: 0, recent_events: [] }) },
 });
@@ -195,6 +199,15 @@ const updateUserRole = (u, role) => {
     router.patch(`/admin/users/${u.id}/access`, { role, admin_permissions: u.admin_permissions }, { preserveScroll: true });
 };
 
+const openStudioTab = (tab) => {
+    if (props.programs.length) {
+        openStudio(props.programs[0]);
+        studioTab.value = tab;
+    } else {
+        activeMenu.value = 'programs';
+    }
+};
+
 const activeFeatureCount = computed(() => props.featureToggles.filter((f) => f.is_enabled).length);
 </script>
 
@@ -247,6 +260,55 @@ const activeFeatureCount = computed(() => props.featureToggles.filter((f) => f.i
                     <div class="text-xs font-semibold text-[#64748B]">Event registrations</div>
                     <div class="text-2xl font-extrabold text-[#153C34] mt-1">{{ stats.registrations ?? 0 }}</div>
                     <div class="text-[11px] font-semibold text-[#17644E]">{{ stats.communities ?? 0 }} komunitas aktif</div>
+                </div>
+            </div>
+
+            <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-[#192D28]">Kelola Ekosistem</h2>
+                    <span class="text-[11px] text-[#64748B]">Akses cepat seluruh modul Admin &amp; Super Admin</span>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-2.5">
+                    <button type="button" @click="openStudioTab('registration')" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Ticket class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Kegiatan &amp; pendaftaran</div><div class="text-[11px] text-[#64748B]">Form, event, tiket, seleksi</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="openStudioTab('attendance')" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><MapPin class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Presensi &amp; check-in</div><div class="text-[11px] text-[#64748B]">Geotag, QR, konfigurasi checkpoint</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="openStudioTab('reports')" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Award class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Credential Studio</div><div class="text-[11px] text-[#64748B]">Template PDF, gambar, piagam</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = workspacePreview === 'super_admin' ? 'experience' : 'programs'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Trophy class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Challenge &amp; lomba</div><div class="text-[11px] text-[#64748B]">Quest, kompetisi, kuis, juri</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="openStudioTab('integration')" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Handshake class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Project &amp; kolaborasi</div><div class="text-[11px] text-[#64748B]">Official, mentor, YOTA OS &amp; EDU</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = workspacePreview === 'super_admin' ? 'experience' : 'programs'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Gift class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Reward Manager</div><div class="text-[11px] text-[#64748B]">Poin, hadiah dan merchandise</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = 'content'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Megaphone class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Banner &amp; promosi</div><div class="text-[11px] text-[#64748B]">Iklan kegiatan, seminar, sponsor</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = workspacePreview === 'super_admin' ? 'experience' : 'programs'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><ShieldCheck class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Siaga Mission Studio</div><div class="text-[11px] text-[#64748B]">Misi kesiapsiagaan harian, review materi</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = 'people'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><ClipboardCheck class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Seleksi peserta &amp; Moderasi</div><div class="text-[11px] text-[#64748B]">Review aplikasi &amp; keamanan sosial</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = 'analytics'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><BarChart3 class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Analitik onboarding</div><div class="text-[11px] text-[#64748B]">Minat &amp; rekomendasi agregat</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
                 </div>
             </div>
 
@@ -524,6 +586,28 @@ const activeFeatureCount = computed(() => props.featureToggles.filter((f) => f.i
                     </tbody>
                 </table>
             </div>
+
+            <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4 space-y-3">
+                <h2 class="text-sm font-bold text-[#192D28]">Moderasi &amp; Pelaporan Komunitas ({{ reports.length }})</h2>
+                <div v-if="reports.length" class="divide-y divide-[#EEF2F0]">
+                    <div v-for="r in reports" :key="r.id" class="py-2.5 flex items-center justify-between gap-3 text-xs">
+                        <div>
+                            <div class="font-bold">{{ r.reason }} · <span class="text-[#64748B]">{{ r.target_type }}</span></div>
+                            <div class="text-[11px] text-[#64748B]">{{ r.details || 'Tidak ada catatan tambahan' }}</div>
+                        </div>
+                        <button
+                            v-if="r.status !== 'resolved'"
+                            type="button"
+                            @click="router.patch(`/admin/reports/${r.id}/resolve`, {}, { preserveScroll: true })"
+                            class="px-2.5 py-1 rounded bg-[#17644E] text-white text-[11px] font-semibold"
+                        >
+                            Selesaikan
+                        </button>
+                        <span v-else class="px-2 py-0.5 rounded bg-[#E8F0EC] text-[#17644E] text-[10.5px] font-bold">Selesai</span>
+                    </div>
+                </div>
+                <div v-else class="text-xs text-[#64748B]">Tidak ada laporan moderasi aktif.</div>
+            </div>
         </template>
 
         <!-- 4. EXPERIENCE (MISSIONS) -->
@@ -532,6 +616,55 @@ const activeFeatureCount = computed(() => props.featureToggles.filter((f) => f.i
                 <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Experience / Gamifikasi</div>
                 <h1 class="text-xl font-extrabold text-[#192D28]">Misi Harian &amp; Challenge Arena</h1>
             </div>
+            <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-[#192D28]">Kelola Ekosistem</h2>
+                    <span class="text-[11px] text-[#64748B]">Akses cepat seluruh modul Admin &amp; Super Admin</span>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-2.5">
+                    <button type="button" @click="openStudioTab('registration')" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Ticket class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Kegiatan &amp; pendaftaran</div><div class="text-[11px] text-[#64748B]">Form, event, tiket, seleksi</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="openStudioTab('attendance')" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><MapPin class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Presensi &amp; check-in</div><div class="text-[11px] text-[#64748B]">Geotag, QR, konfigurasi checkpoint</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="openStudioTab('reports')" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Award class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Credential Studio</div><div class="text-[11px] text-[#64748B]">Template PDF, gambar, piagam</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = workspacePreview === 'super_admin' ? 'experience' : 'programs'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Trophy class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Challenge &amp; lomba</div><div class="text-[11px] text-[#64748B]">Quest, kompetisi, kuis, juri</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="openStudioTab('integration')" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Handshake class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Project &amp; kolaborasi</div><div class="text-[11px] text-[#64748B]">Official, mentor, YOTA OS &amp; EDU</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = workspacePreview === 'super_admin' ? 'experience' : 'programs'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Gift class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Reward Manager</div><div class="text-[11px] text-[#64748B]">Poin, hadiah dan merchandise</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = 'content'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Megaphone class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Banner &amp; promosi</div><div class="text-[11px] text-[#64748B]">Iklan kegiatan, seminar, sponsor</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = workspacePreview === 'super_admin' ? 'experience' : 'programs'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><ShieldCheck class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Siaga Mission Studio</div><div class="text-[11px] text-[#64748B]">Misi kesiapsiagaan harian, review materi</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = 'people'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><ClipboardCheck class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Seleksi peserta &amp; Moderasi</div><div class="text-[11px] text-[#64748B]">Review aplikasi &amp; keamanan sosial</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = 'analytics'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><BarChart3 class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Analitik onboarding</div><div class="text-[11px] text-[#64748B]">Minat &amp; rekomendasi agregat</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                </div>
+            </div>
+
             <div class="grid lg:grid-cols-2 gap-4">
                 <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4 space-y-3">
                     <h2 class="text-sm font-bold">Daftar Misi ({{ missions.length }})</h2>
@@ -562,6 +695,55 @@ const activeFeatureCount = computed(() => props.featureToggles.filter((f) => f.i
                 <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Content / Publikasi HUB</div>
                 <h1 class="text-xl font-extrabold text-[#192D28]">Banner &amp; Pengumuman</h1>
             </div>
+            <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-[#192D28]">Kelola Ekosistem</h2>
+                    <span class="text-[11px] text-[#64748B]">Akses cepat seluruh modul Admin &amp; Super Admin</span>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-2.5">
+                    <button type="button" @click="openStudioTab('registration')" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Ticket class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Kegiatan &amp; pendaftaran</div><div class="text-[11px] text-[#64748B]">Form, event, tiket, seleksi</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="openStudioTab('attendance')" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><MapPin class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Presensi &amp; check-in</div><div class="text-[11px] text-[#64748B]">Geotag, QR, konfigurasi checkpoint</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="openStudioTab('reports')" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Award class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Credential Studio</div><div class="text-[11px] text-[#64748B]">Template PDF, gambar, piagam</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = workspacePreview === 'super_admin' ? 'experience' : 'programs'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Trophy class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Challenge &amp; lomba</div><div class="text-[11px] text-[#64748B]">Quest, kompetisi, kuis, juri</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="openStudioTab('integration')" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Handshake class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Project &amp; kolaborasi</div><div class="text-[11px] text-[#64748B]">Official, mentor, YOTA OS &amp; EDU</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = workspacePreview === 'super_admin' ? 'experience' : 'programs'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Gift class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Reward Manager</div><div class="text-[11px] text-[#64748B]">Poin, hadiah dan merchandise</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = 'content'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Megaphone class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Banner &amp; promosi</div><div class="text-[11px] text-[#64748B]">Iklan kegiatan, seminar, sponsor</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = workspacePreview === 'super_admin' ? 'experience' : 'programs'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><ShieldCheck class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Siaga Mission Studio</div><div class="text-[11px] text-[#64748B]">Misi kesiapsiagaan harian, review materi</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = 'people'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><ClipboardCheck class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Seleksi peserta &amp; Moderasi</div><div class="text-[11px] text-[#64748B]">Review aplikasi &amp; keamanan sosial</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = 'analytics'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><BarChart3 class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Analitik onboarding</div><div class="text-[11px] text-[#64748B]">Minat &amp; rekomendasi agregat</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                </div>
+            </div>
+
             <div class="grid lg:grid-cols-2 gap-4">
                 <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4 space-y-3">
                     <h2 class="text-sm font-bold">Daftar Banner ({{ banners.length }})</h2>
@@ -685,6 +867,55 @@ const activeFeatureCount = computed(() => props.featureToggles.filter((f) => f.i
                 </div>
                 <span class="px-2.5 py-1 rounded-[6px] bg-[#E8F0EC] text-[#17644E] text-xs font-bold">{{ activeFeatureCount }} / {{ featureToggles.length }} aktif</span>
             </div>
+            <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-[#192D28]">Kelola Ekosistem</h2>
+                    <span class="text-[11px] text-[#64748B]">Akses cepat seluruh modul Admin &amp; Super Admin</span>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-2.5">
+                    <button type="button" @click="openStudioTab('registration')" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Ticket class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Kegiatan &amp; pendaftaran</div><div class="text-[11px] text-[#64748B]">Form, event, tiket, seleksi</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="openStudioTab('attendance')" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><MapPin class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Presensi &amp; check-in</div><div class="text-[11px] text-[#64748B]">Geotag, QR, konfigurasi checkpoint</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="openStudioTab('reports')" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Award class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Credential Studio</div><div class="text-[11px] text-[#64748B]">Template PDF, gambar, piagam</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = workspacePreview === 'super_admin' ? 'experience' : 'programs'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Trophy class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Challenge &amp; lomba</div><div class="text-[11px] text-[#64748B]">Quest, kompetisi, kuis, juri</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="openStudioTab('integration')" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Handshake class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Project &amp; kolaborasi</div><div class="text-[11px] text-[#64748B]">Official, mentor, YOTA OS &amp; EDU</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = workspacePreview === 'super_admin' ? 'experience' : 'programs'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Gift class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Reward Manager</div><div class="text-[11px] text-[#64748B]">Poin, hadiah dan merchandise</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = 'content'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><Megaphone class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Banner &amp; promosi</div><div class="text-[11px] text-[#64748B]">Iklan kegiatan, seminar, sponsor</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = workspacePreview === 'super_admin' ? 'experience' : 'programs'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><ShieldCheck class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Siaga Mission Studio</div><div class="text-[11px] text-[#64748B]">Misi kesiapsiagaan harian, review materi</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = 'people'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><ClipboardCheck class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Seleksi peserta &amp; Moderasi</div><div class="text-[11px] text-[#64748B]">Review aplikasi &amp; keamanan sosial</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                    <button type="button" @click="activeMenu = 'analytics'" class="p-3.5 rounded-[9px] border border-[#DCE3DF] hover:border-[#17644E] bg-white flex items-center justify-between gap-3 text-left transition">
+                        <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-[8px] bg-[#E8F0EC] text-[#17644E] grid place-items-center shrink-0"><BarChart3 class="w-4 h-4" /></span><div><div class="text-xs font-bold text-[#192D28]">Analitik onboarding</div><div class="text-[11px] text-[#64748B]">Minat &amp; rekomendasi agregat</div></div></div>
+                        <ChevronRight class="w-4 h-4 text-[#64748B] shrink-0" />
+                    </button>
+                </div>
+            </div>
+
             <div class="grid lg:grid-cols-2 gap-4">
                 <div class="space-y-2">
                     <div v-for="f in featureToggles" :key="f.key" class="bg-white border border-[#DCE3DF] rounded-[9px] p-3.5 flex items-center justify-between gap-3">
