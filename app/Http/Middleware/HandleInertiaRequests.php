@@ -2,7 +2,11 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\HubMissionCompletion;
+use App\Models\SiagaCheckin;
+use App\Models\UserJourneyItem;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -13,6 +17,20 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
 
+        $xpTotal = 0;
+        if ($user) {
+            $journeyCount = Schema::hasTable('user_journey_items')
+                ? UserJourneyItem::where('core_user_id', $user->core_user_id)->count()
+                : 0;
+            $missionCount = Schema::hasTable('hub_mission_completions')
+                ? HubMissionCompletion::where('hub_user_id', $user->id)->count()
+                : 0;
+            $siagaCount = Schema::hasTable('siaga_checkins')
+                ? SiagaCheckin::where('hub_user_id', $user->id)->count()
+                : 0;
+            $xpTotal = ($journeyCount * 50) + ($missionCount * 25) + ($siagaCount * 15);
+        }
+
         return [
             ...parent::share($request),
             'auth' => [
@@ -22,6 +40,7 @@ class HandleInertiaRequests extends Middleware
                     'yota_id' => $user->yota_id,
                     'full_name' => $user->full_name,
                     'email' => $user->email,
+                    'role' => $user->role ?? 'member',
                     'bio' => $user->bio,
                     'region' => $user->region,
                     'interests' => $user->interests ?? [],
@@ -29,6 +48,9 @@ class HandleInertiaRequests extends Middleware
                     'membership_summary' => $user->membership_summary ?? ['Anggota YOTA'],
                     'account_status' => $user->account_status,
                 ] : null,
+            ],
+            'hubStats' => [
+                'xp' => $xpTotal,
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('flash_success'),

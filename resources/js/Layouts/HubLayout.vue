@@ -2,22 +2,29 @@
 import { computed } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import {
-    Bell,
     Compass,
     Home,
     LogIn,
     LogOut,
+    MessageCircle,
     MessageSquare,
+    Search,
     ShieldAlert,
     SlidersHorizontal,
+    Sparkles,
     User,
     Users,
+    Zap,
 } from 'lucide-vue-next';
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user ?? null);
 const demoAuthEnabled = computed(() => Boolean(page.props.demoAuthEnabled));
 const currentUrl = computed(() => page.url.split('?')[0]);
+const formattedXp = computed(() => {
+    const raw = Number(page.props.hubStats?.xp ?? 0);
+    return new Intl.NumberFormat('id-ID').format(raw) + ' XP';
+});
 
 const isAdmin = computed(() =>
     user.value && ['admin', 'super_admin', 'staff', 'executive_director'].includes(String(user.value.role).toLowerCase())
@@ -182,29 +189,47 @@ const signOut = () => router.post('/auth/logout');
                     Ruang Anggota YOTA · <span class="font-mono text-[#17644E]">hub.siyota.or.id</span>
                 </p>
 
-                <div class="flex items-center gap-2.5">
+                <div class="flex items-center gap-2">
                     <Link
-                        href="/siaga"
-                        class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[9px] bg-[#F3F5F4] border border-[#D8E0DD] hover:border-[#17644E] text-[#182B2A] text-xs font-semibold transition"
+                        href="/profil"
+                        title="Total XP & Perjalanan"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-[#F3F5F4] border border-[#D8E0DD] hover:border-[#17644E] text-[#163A35] text-xs font-bold transition"
                     >
-                        <ShieldAlert class="w-3.5 h-3.5 text-[#17644E]" />
-                        <span>Cek Siaga</span>
+                        <Zap class="w-3.5 h-3.5 text-[#17644E]" />
+                        <span>{{ formattedXp }}</span>
+                    </Link>
+                    <Link
+                        href="/temukan"
+                        aria-label="Cari Kawan & Kegiatan"
+                        title="Cari Kawan & Kegiatan"
+                        class="w-9 h-9 rounded-[10px] bg-white border border-[#D8E0DD] hover:border-[#17644E] flex items-center justify-center text-[#163A35] transition"
+                    >
+                        <Search class="w-4 h-4" />
                     </Link>
                     <Link
                         href="/pesan"
-                        aria-label="Pesan"
-                        class="p-2 rounded-[9px] text-[#182B2A] hover:bg-[#F3F5F4] transition"
+                        aria-label="Pesan & Notifikasi"
+                        title="Pesan & Forum"
+                        class="relative w-9 h-9 rounded-[10px] bg-white border border-[#D8E0DD] hover:border-[#17644E] flex items-center justify-center text-[#163A35] transition"
                     >
-                        <Bell class="w-4 h-4" />
+                        <MessageCircle class="w-4 h-4" />
+                        <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#B38B45]" />
+                    </Link>
+                    <Link
+                        href="/siaga"
+                        aria-label="Misi & Cek Siaga"
+                        title="Misi & Cek Siaga"
+                        class="w-9 h-9 rounded-[10px] bg-white border border-[#D8E0DD] hover:border-[#17644E] flex items-center justify-center text-[#163A35] transition"
+                    >
+                        <Sparkles class="w-4 h-4" />
                     </Link>
                     <Link
                         href="/profil"
-                        class="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-[10px] hover:bg-[#F3F5F4] transition"
+                        aria-label="Profil Saya"
+                        title="Profil Saya"
+                        class="w-9 h-9 rounded-full bg-[#E8EFEA] border border-[#D8E0DD] hover:border-[#17644E] flex items-center justify-center text-[#163A35] transition"
                     >
-                        <div class="h-7 w-7 rounded-[8px] bg-[#163A35] text-white text-[11px] font-bold flex items-center justify-center">
-                            {{ user.full_name?.slice(0, 2).toUpperCase() }}
-                        </div>
-                        <span class="hidden sm:inline text-xs font-mono font-semibold text-[#163A35]">{{ user.yota_id }}</span>
+                        <User class="w-4 h-4" />
                     </Link>
                 </div>
             </header>
