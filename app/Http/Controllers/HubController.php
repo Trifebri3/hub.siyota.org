@@ -557,4 +557,30 @@ class HubController extends Controller
             'registrations' => $registrations,
         ]);
     }
+
+    public function updateAvatar(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user !== null, 401);
+
+        $request->validate([
+            'avatar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
+        ], [
+            'avatar.required' => 'Pilih foto profil terlebih dahulu.',
+            'avatar.image' => 'File harus berupa gambar (JPG, PNG, atau WEBP).',
+            'avatar.max' => 'Ukuran foto maksimal 3 MB.',
+        ]);
+
+        $file = $request->file('avatar');
+        $dir = public_path('uploads/avatars');
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        $filename = 'avatar_'.$user->id.'_'.time().'.'.$file->getClientOriginalExtension();
+        $file->move($dir, $filename);
+
+        $user->update(['avatar_url' => '/uploads/avatars/'.$filename]);
+
+        return back()->with('flash_success', 'Foto profil berhasil diperbarui.');
+    }
 }

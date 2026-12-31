@@ -47,6 +47,7 @@ Route::post('/pesan/percakapan/{conversation}/kirim', [MessagingController::clas
 Route::post('/pesan/pesan/{message}/reaksi', [MessagingController::class, 'react'])->name('hub.messages.react');
 Route::post('/pesan/pesan/{message}/pin', [MessagingController::class, 'togglePin'])->name('hub.messages.pin');
 Route::get('/profil', [HubController::class, 'profile'])->name('hub.profile');
+Route::post('/profil/avatar', [HubController::class, 'updateAvatar'])->name('hub.profile.avatar');
 Route::redirect('/saya', '/profil');
 Route::get('/misi', [HubController::class, 'missions'])->name('hub.missions');
 Route::post('/misi/{mission}/selesai', [HubController::class, 'completeMission'])->name('hub.missions.complete');

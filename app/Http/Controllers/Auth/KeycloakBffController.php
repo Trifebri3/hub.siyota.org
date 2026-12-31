@@ -64,6 +64,7 @@ class KeycloakBffController extends Controller
                 'yota_id' => (string) ($coreUser['yota_id'] ?? 'YT-SSO'),
                 'full_name' => (string) ($coreUser['full_name'] ?? $email),
                 'email' => (string) ($coreUser['email'] ?? $email),
+                'avatar_url' => ! empty($coreUser['avatar_url']) ? (string) $coreUser['avatar_url'] : HubUser::where('core_user_id', $coreUserId)->value('avatar_url'),
                 'account_status' => (string) ($coreUser['account_status'] ?? 'active'),
                 'qr_token' => HubUser::where('core_user_id', $coreUserId)->value('qr_token') ?? 'yota_qr_'.Str::random(32),
             ]

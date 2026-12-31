@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import HubLayout from '../Layouts/HubLayout.vue';
 import YotaIdCard from '../Components/YotaIdCard.vue';
-import { CheckCircle2 } from 'lucide-vue-next';
+import { Camera, CheckCircle2 } from 'lucide-vue-next';
 
 defineProps({
     journey: { type: Array, default: () => [] },
@@ -14,8 +14,15 @@ const page = usePage();
 const user = computed(() => page.props.auth?.user ?? null);
 const demoAuthEnabled = computed(() => Boolean(page.props.demoAuthEnabled));
 const activeTab = ref('journey');
+const avatarInput = ref(null);
 
 const demoSignIn = () => router.post('/auth/demo-login');
+
+const uploadAvatar = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    router.post('/profil/avatar', { avatar: file }, { forceFormData: true, preserveScroll: true });
+};
 </script>
 
 <template>
@@ -32,8 +39,31 @@ const demoSignIn = () => router.post('/auth/demo-login');
                     />
                 </div>
                 <div class="px-6 pb-6 -mt-12 text-center relative z-10">
-                    <div class="h-24 w-24 rounded-full bg-[#17644E] text-white text-2xl font-bold flex items-center justify-center mx-auto border-4 border-white shadow-md">
-                        {{ user.full_name?.slice(0, 2).toUpperCase() }}
+                    <div class="relative inline-block">
+                        <div class="h-24 w-24 rounded-full bg-[#17644E] text-white text-2xl font-bold flex items-center justify-center mx-auto border-4 border-white shadow-md overflow-hidden">
+                            <img
+                                v-if="user.avatar_url"
+                                :src="user.avatar_url"
+                                :alt="user.full_name"
+                                class="h-full w-full object-cover"
+                            />
+                            <span v-else>{{ user.full_name?.slice(0, 2).toUpperCase() }}</span>
+                        </div>
+                        <button
+                            type="button"
+                            @click="avatarInput?.click()"
+                            title="Ganti Foto Profil"
+                            class="absolute bottom-0 right-0 h-8 w-8 rounded-full bg-white border border-slate-200 text-[#17644E] shadow-sm flex items-center justify-center hover:bg-emerald-50 transition"
+                        >
+                            <Camera class="w-4 h-4" />
+                        </button>
+                        <input
+                            ref="avatarInput"
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            class="hidden"
+                            @change="uploadAvatar"
+                        />
                     </div>
                     <h1 class="text-xl font-bold text-slate-900 mt-3">{{ user.full_name }}</h1>
                     <p class="text-xs font-mono font-semibold text-slate-500 mt-0.5">YOTA ID: {{ user.yota_id }}</p>
