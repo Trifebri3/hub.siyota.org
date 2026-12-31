@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import AdminGuideCard from '@/Components/AdminGuideCard.vue';
@@ -115,6 +115,15 @@ const contextForm = reactive({
 watch(() => props.moduleKey, () => {
     builderStep.value = 1;
     modalOpen.value = false;
+});
+
+onMounted(() => {
+    if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('create') === '1' && props.moduleKey !== 'applications' && props.moduleKey !== 'moderation') {
+            modalOpen.value = true;
+        }
+    }
 });
 
 const items = computed(() => {

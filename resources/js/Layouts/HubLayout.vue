@@ -176,6 +176,62 @@ const signOut = () => router.post('/auth/logout');
                 Kembali ke Super Admin
             </button>
         </div>
+        <!-- Admin Quick Bar (khusus Admin/Super Admin saat di Mode User) -->
+        <div
+            v-if="isAdmin && !page.props.impersonation?.active"
+            class="bg-[#0f4734] text-white border-b border-emerald-900/30 px-3.5 md:px-7 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+        >
+            <div class="flex items-center gap-2 font-semibold text-emerald-100">
+                <ShieldCheck class="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                <span>Pintasan Admin:</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+                <Link
+                    v-if="user?.is_super_admin"
+                    href="/admin/m/banners?create=1"
+                    class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-semibold transition"
+                >
+                    + Upload Banner
+                </Link>
+                <Link
+                    href="/admin/m/events?create=1"
+                    class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-semibold transition"
+                >
+                    + Buat Kegiatan
+                </Link>
+                <Link
+                    href="/admin/m/missions?create=1"
+                    class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-semibold transition"
+                >
+                    + Misi Siaga
+                </Link>
+                <Link
+                    href="/admin/m/attendance"
+                    class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-semibold transition"
+                >
+                    Scan QR
+                </Link>
+                <Link
+                    href="/admin/approvals"
+                    class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-semibold transition"
+                >
+                    Seleksi
+                </Link>
+                <Link
+                    v-if="user?.is_super_admin"
+                    href="/admin/directory"
+                    class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-semibold transition"
+                >
+                    Users
+                </Link>
+                <Link
+                    :href="user?.is_super_admin ? '/super-admin' : '/admin'"
+                    class="px-2.5 py-1 rounded-lg bg-white text-[#0f4734] hover:bg-emerald-50 font-bold transition"
+                >
+                    Dashboard Admin
+                </Link>
+            </div>
+        </div>
         <!-- Topbar (68px white bar) -->
         <header class="sticky top-0 z-30 h-[60px] md:h-[68px] bg-white border-b border-[#D8E0DD] px-3.5 md:px-7 flex items-center justify-between gap-3">
             <Link href="/" class="flex items-center gap-2.5 shrink-0">
