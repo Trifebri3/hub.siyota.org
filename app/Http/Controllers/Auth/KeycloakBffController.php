@@ -15,11 +15,12 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class KeycloakBffController extends Controller
 {
-    public function showLogin(Request $request): HttpResponse
+    public function showLogin(Request $request): InertiaResponse|RedirectResponse
     {
         if ($request->user()) {
             return redirect()->route('hub.home');
@@ -70,7 +71,7 @@ class KeycloakBffController extends Controller
         return redirect()->route('hub.home');
     }
 
-    public function showRegister(Request $request): HttpResponse
+    public function showRegister(Request $request): InertiaResponse|RedirectResponse
     {
         if ($request->user()) {
             return redirect()->route('hub.home');
@@ -132,7 +133,7 @@ class KeycloakBffController extends Controller
         return redirect()->route('hub.home')->with('flash_success', 'Akun berhasil dibuat dan tersinkronisasi ke SIYOTA Core SSO.');
     }
 
-    public function showForgotPassword(Request $request): HttpResponse
+    public function showForgotPassword(Request $request): InertiaResponse|RedirectResponse
     {
         if ($request->user()) {
             return redirect()->route('hub.home');
@@ -159,7 +160,7 @@ class KeycloakBffController extends Controller
         return back()->with('flash_success', $result['message'] ?? 'Jika email terdaftar, tautan atur ulang kata sandi telah dikirim.');
     }
 
-    public function showResetPassword(Request $request, string $token): HttpResponse
+    public function showResetPassword(Request $request, string $token): InertiaResponse
     {
         return Inertia::render('Auth/ResetPassword', [
             'token' => $token,
