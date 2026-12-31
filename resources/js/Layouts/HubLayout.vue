@@ -59,8 +59,8 @@ const primaryNav = [
 const quickLinks = [
     { label: 'Challenge Arena', href: '/misi', icon: Trophy },
     { label: 'Ruang Karya', href: '/ruang-karya', icon: Sprout },
-    { label: 'Peta petualangan', href: '/profil', icon: MapIcon },
-    { label: 'Tiket saya', href: '/kegiatan', icon: Ticket },
+    { label: 'Peta petualangan', href: '/peta-petualangan', icon: MapIcon },
+    { label: 'Tiket saya', href: '/tiket-saya', icon: Ticket },
 ];
 
 const searchOpen = ref(false);
@@ -265,7 +265,10 @@ const signOut = () => router.post('/auth/logout');
                         v-for="q in quickLinks"
                         :key="q.label"
                         :href="q.href"
-                        class="flex items-center gap-2.5 px-2.5 py-2 rounded-[8px] text-[13px] font-semibold text-[#DCE7E3] hover:bg-[#285346] hover:text-white transition min-h-[42px]"
+                        class="flex items-center gap-2.5 px-2.5 py-2 rounded-[8px] text-[13px] font-semibold transition min-h-[42px]"
+                        :class="currentUrl.startsWith(q.href) && !isAdminView
+                            ? 'bg-[#285346] text-white shadow-[inset_3px_0_0_#C6A36A]'
+                            : 'text-[#DCE7E3] hover:bg-[#285346] hover:text-white'"
                     >
                         <component :is="q.icon" class="w-4 h-4 shrink-0" />
                         <span>{{ q.label }}</span>
@@ -353,7 +356,7 @@ const signOut = () => router.post('/auth/logout');
                             <span class="text-[#566763]">2.500 XP</span>
                         </div>
                         <Link
-                            href="/profil"
+                            href="/peta-petualangan"
                             class="block w-full text-center py-2.5 rounded-[8px] border border-[#CCD7D2] text-[#214B3D] text-xs font-semibold hover:bg-[#F1F5F3] transition"
                         >
                             Lihat peta petualangan
@@ -387,7 +390,7 @@ const signOut = () => router.post('/auth/logout');
                     <div class="rounded-[12px] bg-white border border-[#D8E0DD] p-[18px] shadow-[0_2px_8px_rgba(16,43,37,0.06)]">
                         <h3 class="text-[15px] font-bold text-[#182B2A] mb-1">Agenda &amp; pesan</h3>
                         <div class="divide-y divide-[#E2E7E4]">
-                            <Link href="/kegiatan" class="py-3 flex items-center justify-between text-xs font-semibold text-[#182B2A] hover:text-[#17644E]">
+                            <Link href="/tiket-saya" class="py-3 flex items-center justify-between text-xs font-semibold text-[#182B2A] hover:text-[#17644E]">
                                 <span class="flex items-center gap-2.5"><Ticket class="w-4 h-4 text-[#28624F]" /> Tiket aktif</span>
                                 <ChevronRight class="w-4 h-4 text-slate-400" />
                             </Link>

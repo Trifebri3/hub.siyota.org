@@ -382,4 +382,103 @@ class HubController extends Controller
 
         return back()->with('status', 'Karya dan gagasan Anda berhasil ditambahkan ke portofolio.');
     }
+
+    public function adventureMap(Request $request): Response|RedirectResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return redirect()->route('auth.login');
+        }
+
+        $journeyItems = Schema::hasTable('user_journey_items')
+            ? UserJourneyItem::where('core_user_id', $user->core_user_id)
+                ->orderByDesc('occurred_at')
+                ->limit(12)
+                ->get()
+            : collect();
+
+        $journeyCount = Schema::hasTable('user_journey_items')
+            ? UserJourneyItem::where('core_user_id', $user->core_user_id)->count()
+            : 0;
+        $missionCount = Schema::hasTable('hub_mission_completions')
+            ? HubMissionCompletion::where('hub_user_id', $user->id)->count()
+            : 0;
+        $siagaCount = Schema::hasTable('siaga_checkins')
+            ? SiagaCheckin::where('hub_user_id', $user->id)->count()
+            : 0;
+        $eventsAttended = Schema::hasTable('event_registrations')
+            ? EventRegistration::where('core_user_id', $user->core_user_id)->where('status', 'checked_in')->count()
+            : 0;
+
+        $xpTotal = ($journeyCount * 50) + ($missionCount * 25) + ($siagaCount * 15);
+        $level = max(1, (int) floor($xpTotal / 150) + 1);
+        $nextLevelXp = $level * 150;
+
+        $tiers = [
+            ['level' => 1, 'name' => 'Explorer', 'subtitle' => 'Green Explorer', 'min_xp' => 0, 'desc' => 'Memulai perjalanan aksi dan mengenal ekosistem YOTA HUB.'],
+            ['level' => 2, 'name' => 'Builder', 'subtitle' => 'Impact Builder', 'min_xp' => 150, 'desc' => 'Aktif mengikuti kegiatan, misi harian, dan cek kesiapsiagaan.'],
+            ['level' => 3, 'name' => 'Ranger', 'subtitle' => 'Resilience Ranger', 'min_xp' => 450, 'desc' => 'Konsisten berkarya, berkolaborasi, dan menjaga kebiasaan Siaga.'],
+            ['level' => 4, 'name' => 'Guardian', 'subtitle' => 'Community Guardian', 'min_xp' => 900, 'desc' => 'Menggerakkan komunitas dan menjadi teladan aksi berdampak.'],
+            ['level' => 5, 'name' => 'Pathfinder', 'subtitle' => 'YOTA Pathfinder', 'min_xp' => 1500, 'desc' => 'Kontributor senior dengan rekam jejak terverifikasi di ekosistem YOTA.'],
+        ];
+
+        $currentTier = collect($tiers)->filter(fn ($t) => $xpTotal >= $t['min_xp'])->last() ?? $tiers[0];
+
+        return Inertia::render('PetaPetualangan', [
+            'xpSummary' => [
+                'xp' => $xpTotal,
+                'level' => $level,
+                'next_level_xp' => $nextLevelXp,
+                'current_tier' => $currentTier,
+            ],
+            'tiers' => collect($tiers)->map(fn ($t) => [
+                ...$t,
+                'unlocked' => $xpTotal >= $t['min_xp'],
+            ])->values(),
+            'stats' => [
+                'missions_completed' => $missionCount,
+                'siaga_checkins' => $siagaCount,
+                'events_attended' => $eventsAttended,
+                'works_count' => $journeyCount,
+            ],
+            'journeyItems' => $journeyItems,
+        ]);
+    }
+
+    public function tickets(Request $request): Response|RedirectResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return redirect()->route('auth.login');
+        }
+
+        $registrations = Schema::hasTable('event_registrations')
+            ? EventRegistration::with('event')
+                ->where('core_user_id', $user->core_user_id)
+                ->latest()
+                ->get()
+                ->filter(fn ($r) => $r->event !== null)
+                ->map(fn ($r) => [
+                    'id' => $r->id,
+                    'ticket_code' => 'YT-' . strtoupper(substr(str_replace('-', '', (string) $r->id), 0, 8)),
+                    'status' => $r->status,
+                    'checked_in_at' => $r->checked_in_at?->toIso8601String(),
+                    'created_at' => $r->created_at?->toIso8601String(),
+                    'event' => [
+                        'id' => $r->event->id,
+                        'title' => $r->event->title,
+                        'category' => $r->event->category,
+                        'location_name' => $r->event->location_name,
+                        'is_online' => (bool) $r->event->is_online,
+                        'starts_at' => $r->event->starts_at?->toIso8601String(),
+                        'ends_at' => $r->event->ends_at?->toIso8601String(),
+                    ],
+                ])
+                ->values()
+            : collect();
+
+        return Inertia::render('TiketSaya', [
+            'registrations' => $registrations,
+        ]);
+    }
 }

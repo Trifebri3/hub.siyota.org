@@ -39,6 +39,8 @@ Route::get('/misi', [HubController::class, 'missions'])->name('hub.missions');
 Route::post('/misi/{mission}/selesai', [HubController::class, 'completeMission'])->name('hub.missions.complete');
 Route::get('/ruang-karya', [HubController::class, 'works'])->name('hub.works');
 Route::post('/ruang-karya', [HubController::class, 'storeWork'])->name('hub.works.store');
+Route::get('/peta-petualangan', [HubController::class, 'adventureMap'])->name('hub.adventure-map');
+Route::get('/tiket-saya', [HubController::class, 'tickets'])->name('hub.tickets');
 
 // Siaga (Cek Harian, Tas Siaga, P3K, Rencana Rumah Privat, Quiz)
 Route::get('/siaga', [SiagaController::class, 'index'])->name('hub.siaga');
