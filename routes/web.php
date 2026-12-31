@@ -61,6 +61,7 @@ Route::patch('/admin/programs/{event}/integration', [EcosystemIntegrationControl
 Route::post('/admin/integrations/reconcile', [EcosystemIntegrationController::class, 'reconcile'])->name('hub.admin.integrations.reconcile');
 Route::post('/admin/people/bulk', [AdminStudioController::class, 'bulkPeopleAction'])->name('hub.admin.people.bulk');
 Route::patch('/admin/registrations/{registration}/checkin', [AdminStudioController::class, 'manualCheckin'])->name('hub.admin.registrations.checkin');
+Route::post('/admin/registrations/scan-qr', [AdminStudioController::class, 'scanQr'])->name('hub.admin.registrations.scan-qr');
 Route::patch('/admin/reports/{report}/resolve', [AdminStudioController::class, 'resolveReport'])->name('hub.admin.reports.resolve');
 Route::patch('/admin/users/{hubUser}/access', [AdminStudioController::class, 'updateUserAccess'])->name('hub.admin.users.access');
 Route::patch('/admin/features/{key}/toggle', [AdminStudioController::class, 'toggleFeature'])->name('hub.admin.features.toggle');

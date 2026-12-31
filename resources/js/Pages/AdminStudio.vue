@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, reactive, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import {
@@ -30,6 +30,81 @@ const studioTab = ref('overview');
 const attendanceMode = ref('config');
 const selectedIds = ref([]);
 const showCreateModal = ref(false);
+
+// Camera QR Scanner state
+const cameraOpen = ref(false);
+const cameraError = ref('');
+const qrInput = ref('');
+const videoRef = ref(null);
+let mediaStream = null;
+let scanTimer = null;
+
+const stopCamera = () => {
+    if (scanTimer) {
+        clearInterval(scanTimer);
+        scanTimer = null;
+    }
+    if (mediaStream) {
+        mediaStream.getTracks().forEach((t) => t.stop());
+        mediaStream = null;
+    }
+    cameraOpen.value = false;
+};
+
+const submitQrCode = (code) => {
+    if (!code || !activeProgram.value) return;
+    router.post('/admin/registrations/scan-qr', {
+        event_id: activeProgram.value.id,
+        qr_code: code,
+    }, {
+        preserveScroll: true,
+        onSuccess: () => {
+            qrInput.value = '';
+            stopCamera();
+        },
+    });
+};
+
+const startCamera = async () => {
+    cameraError.value = '';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        cameraError.value = 'Browser ini tidak mendukung akses kamera langsung. Gunakan input kode tiket di bawah.';
+        return;
+    }
+    try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'environment' },
+            audio: false,
+        });
+        cameraOpen.value = true;
+        await new Promise((r) => setTimeout(r, 60));
+        if (videoRef.value) {
+            videoRef.value.srcObject = mediaStream;
+            await videoRef.value.play();
+        }
+        if ('BarcodeDetector' in window) {
+            const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+            scanTimer = setInterval(async () => {
+                if (!videoRef.value || videoRef.value.readyState < 2) return;
+                try {
+                    const codes = await detector.detect(videoRef.value);
+                    if (codes.length && codes[0].rawValue) {
+                        submitQrCode(codes[0].rawValue);
+                    }
+                } catch {
+                    // ignore frame decode error
+                }
+            }, 350);
+        } else {
+            cameraError.value = 'Kamera aktif, namun auto-scan QR tidak didukung browser ini. Ketik kode tiket peserta (mis. YT-XXXXXXXX) di bawah.';
+        }
+    } catch {
+        cameraError.value = 'Izin kamera ditolak atau kamera tidak tersedia.';
+        stopCamera();
+    }
+};
+
+onBeforeUnmount(() => stopCamera());
 
 const studioTabs = [
     { id: 'overview', label: 'Overview' },
@@ -710,13 +785,26 @@ const activeFeatureCount = computed(() => props.featureToggles.filter((f) => f.i
                             </div>
 
                             <div class="p-5 rounded-[12px] border border-[#DCE3DF] bg-white text-center space-y-3">
-                                <div class="text-sm font-extrabold text-[#192D28]">QR Presensi Kegiatan</div>
-                                <div class="w-28 h-28 mx-auto rounded-[10px] border border-[#DCE3DF] bg-[#F8FAF9] grid place-items-center p-2">
+                                <div class="text-sm font-extrabold text-[#192D28]">Scanner QR Peserta</div>
+                                <div v-if="cameraOpen" class="space-y-2">
+                                    <video ref="videoRef" playsinline muted class="w-full rounded-[10px] border border-[#17644E] bg-black aspect-square object-cover" />
+                                    <button type="button" @click="stopCamera" class="w-full py-2 rounded-[8px] border border-rose-200 text-rose-700 text-xs font-semibold">
+                                        Tutup Kamera
+                                    </button>
+                                </div>
+                                <div v-else class="w-28 h-28 mx-auto rounded-[10px] border border-[#DCE3DF] bg-[#F8FAF9] grid place-items-center p-2">
                                     <svg viewBox="0 0 24 24" class="w-20 h-20 text-[#153C34]" fill="currentColor">
                                         <path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm10 0h2v2h-2v-2zm2 2h2v2h-2v-2zm-2 2h2v2h-2v-2zm4-4h2v2h-2v-2zm0 4h2v2h-2v-2z"/>
                                     </svg>
                                 </div>
-                                <p class="text-[11px] text-[#64748B]">Kode QR terikat dengan ID kegiatan dan divalidasi di server saat peserta check-in.</p>
+                                <p v-if="cameraError" class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-[7px] px-2.5 py-1.5">{{ cameraError }}</p>
+                                <button v-if="!cameraOpen" type="button" @click="startCamera" class="w-full py-2.5 rounded-[8px] bg-[#17644E] hover:bg-[#114D3B] text-white text-xs font-semibold transition">
+                                    Buka Kamera Scan QR
+                                </button>
+                                <form @submit.prevent="submitQrCode(qrInput)" class="flex gap-1.5 pt-1">
+                                    <input v-model="qrInput" placeholder="Atau ketik kode YT-XXXXXXXX" class="flex-1 px-2.5 py-1.5 rounded-[7px] border border-[#DCE3DF] text-xs">
+                                    <button type="submit" class="px-3 py-1.5 rounded-[7px] bg-[#153C34] text-white text-xs font-semibold">Cek</button>
+                                </form>
                                 <button type="button" @click="attendanceMode = 'config'" class="w-full py-2 rounded-[8px] border border-[#DCE3DF] text-xs font-semibold">Konfigurasi checkpoint</button>
                             </div>
                         </div>

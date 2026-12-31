@@ -444,4 +444,55 @@ class AdminStudioController extends Controller
 
         return back()->with('flash_success', 'Presensi peserta berhasil diverifikasi secara manual.');
     }
+
+    public function scanQr(Request $request): RedirectResponse
+    {
+        $actor = $this->authorizeAdmin($request, 'programs');
+
+        $validated = $request->validate([
+            'event_id' => ['required', 'uuid'],
+            'qr_code' => ['required', 'string', 'max:255'],
+        ]);
+
+        $raw = trim($validated['qr_code']);
+        $registration = null;
+
+        // 1. Match by exact registration UUID
+        if (Str::isUuid($raw)) {
+            $registration = EventRegistration::where('event_id', $validated['event_id'])
+                ->where('id', $raw)
+                ->first();
+        }
+
+        // 2. Match by ticket code YT-XXXXXXXX (first 8 hex chars of registration UUID)
+        if (! $registration && preg_match('/YT-([A-F0-9]{8})/i', $raw, $m)) {
+            $prefix = strtolower($m[1]);
+            $registration = EventRegistration::where('event_id', $validated['event_id'])
+                ->get()
+                ->first(fn ($r) => str_starts_with(str_replace('-', '', strtolower((string) $r->id)), $prefix));
+        }
+
+        // 3. Match by participant's personal YOTA QR token
+        if (! $registration) {
+            $participant = HubUser::where('qr_token', $raw)->first();
+            if ($participant) {
+                $registration = EventRegistration::where('event_id', $validated['event_id'])
+                    ->where('core_user_id', $participant->core_user_id)
+                    ->first();
+            }
+        }
+
+        if (! $registration) {
+            return back()->with('flash_error', "QR / kode tiket '{$raw}' tidak ditemukan pada daftar peserta kegiatan ini.");
+        }
+
+        $registration->update([
+            'status' => 'checked_in',
+            'checked_in_at' => now(),
+        ]);
+
+        $this->logAudit($actor, "Scan QR presensi berhasil untuk peserta ({$registration->id})", 'event_registration', (string) $registration->id);
+
+        return back()->with('flash_success', 'Scan QR berhasil! Presensi peserta telah terverifikasi.');
+    }
 }
