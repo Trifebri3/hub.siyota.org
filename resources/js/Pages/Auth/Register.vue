@@ -104,8 +104,9 @@ const submit = () => {
                     </div>
                 </div>
 
-                <div class="mt-8 border-t border-white/15 pt-5 text-xs text-emerald-100/80">
-                    Sudah punya akun? <Link href="/login" class="font-bold text-white underline underline-offset-2">Masuk di sini</Link>
+                <div class="mt-8 border-t border-white/15 pt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-100/80">
+                    <span>Sudah punya akun? <Link href="/login" class="font-bold text-white underline underline-offset-2">Masuk di sini</Link></span>
+                    <Link href="/forgot-password" class="font-semibold text-emerald-200 hover:text-white underline underline-offset-2">Lupa kata sandi?</Link>
                 </div>
             </div>
 
