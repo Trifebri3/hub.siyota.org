@@ -59,6 +59,12 @@ class HandleInertiaRequests extends Middleware
             'hubStats' => [
                 'xp' => $xpTotal,
             ],
+            'impersonation' => $request->session()->has('impersonator_user_id') ? [
+                'active' => true,
+                'impersonator_name' => $request->session()->get('impersonator_name', 'Super Admin'),
+                'target_name' => $user?->full_name,
+                'target_email' => $user?->email,
+            ] : ['active' => false],
             'flash' => [
                 'success' => fn () => $request->session()->get('flash_success'),
                 'error' => fn () => $request->session()->get('flash_error'),

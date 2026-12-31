@@ -15,8 +15,10 @@ use App\Models\HubProgramConfig;
 use App\Models\HubUser;
 use App\Models\RegistrationApplication;
 use App\Models\Report;
+use App\Services\YotaCoreClient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -601,5 +603,91 @@ class AdminStudioController extends Controller
         $this->logAudit($actor, "Scan QR presensi berhasil untuk peserta ({$registration->id})", 'event_registration', (string) $registration->id);
 
         return back()->with('flash_success', 'Scan QR berhasil! Presensi peserta telah terverifikasi.');
+    }
+
+    public function storeHubUser(Request $request, YotaCoreClient $coreClient): RedirectResponse
+    {
+        $actor = $this->authorizeAdmin($request);
+        abort_unless($actor->isSuperAdmin(), 403, 'Hanya Super Admin yang dapat membuat akun pengguna.');
+
+        $validated = $request->validate([
+            'full_name' => ['required', 'string', 'min:3', 'max:150'],
+            'email' => ['required', 'email', 'max:190'],
+            'password' => ['required', 'string', 'min:8'],
+            'role' => ['required', 'in:member,admin,super_admin'],
+            'region' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+        $result = $coreClient->registerUser([
+            'full_name' => trim($validated['full_name']),
+            'email' => $email,
+            'password' => $validated['password'],
+        ]);
+
+        if (! ($result['ok'] ?? false)) {
+            return back()->with('flash_error', $result['message'] ?? 'Gagal membuat akun di SIYOTA Core.');
+        }
+
+        $coreUser = $result['data'] ?? [];
+        $coreUserId = (string) ($coreUser['id'] ?? Str::uuid());
+
+        $hubUser = HubUser::updateOrCreate(
+            ['core_user_id' => $coreUserId],
+            [
+                'yota_id' => (string) ($coreUser['yota_id'] ?? 'YT-SSO'),
+                'full_name' => (string) ($coreUser['full_name'] ?? trim($validated['full_name'])),
+                'email' => (string) ($coreUser['email'] ?? $email),
+                'region' => ! empty($validated['region']) ? trim($validated['region']) : null,
+                'role' => $validated['role'],
+                'account_status' => 'active',
+                'qr_token' => 'yota_qr_'.Str::random(32),
+            ]
+        );
+
+        $this->logAudit($actor, "Membuat & sinkron akun {$hubUser->email} ({$hubUser->role}) ke SIYOTA Core", 'hub_user', (string) $hubUser->id);
+
+        return back()->with('flash_success', "Akun {$hubUser->full_name} berhasil dibuat dan disinkronkan ke SIYOTA Core.");
+    }
+
+    public function impersonateUser(Request $request, HubUser $hubUser): RedirectResponse
+    {
+        $actor = $this->authorizeAdmin($request);
+        abort_unless($actor->isSuperAdmin(), 403, 'Hanya Super Admin yang dapat melakukan impersonate.');
+
+        if ($actor->id === $hubUser->id) {
+            return back()->with('flash_error', 'Anda sudah masuk menggunakan akun ini.');
+        }
+
+        if (! $request->session()->has('impersonator_user_id')) {
+            $request->session()->put([
+                'impersonator_user_id' => $actor->id,
+                'impersonator_name' => $actor->full_name,
+            ]);
+        }
+
+        $this->logAudit($actor, "Memulai impersonate ke {$hubUser->full_name} ({$hubUser->email})", 'hub_user', (string) $hubUser->id);
+
+        Auth::login($hubUser, remember: false);
+        $request->session()->regenerate();
+
+        return redirect()->route('hub.home')->with('flash_success', "Sekarang Anda melihat YOTA HUB sebagai {$hubUser->full_name}.");
+    }
+
+    public function stopImpersonate(Request $request): RedirectResponse
+    {
+        $impersonatorId = $request->session()->pull('impersonator_user_id');
+        $request->session()->forget('impersonator_name');
+
+        abort_unless($impersonatorId, 403, 'Tidak sedang dalam mode impersonate.');
+
+        $superAdmin = HubUser::findOrFail($impersonatorId);
+
+        Auth::login($superAdmin, remember: true);
+        $request->session()->regenerate();
+
+        $this->logAudit($superAdmin, 'Mengakhiri sesi impersonate dan kembali ke Super Admin', 'hub_user', (string) $superAdmin->id);
+
+        return redirect('/admin/directory')->with('flash_success', 'Berhasil kembali ke akun Super Admin.');
     }
 }

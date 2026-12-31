@@ -19,6 +19,119 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class KeycloakBffController extends Controller
 {
+    public function showLogin(Request $request): HttpResponse
+    {
+        if ($request->user()) {
+            return redirect()->route('hub.home');
+        }
+
+        return Inertia::render('Auth/Login', [
+            'coreUrl' => rtrim((string) config('yota.keycloak.base_url'), '/'),
+        ]);
+    }
+
+    public function loginStandard(Request $request, YotaCoreClient $coreClient): RedirectResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'password.required' => 'Kata sandi wajib diisi.',
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+        $result = $coreClient->authenticateUser($email, $validated['password']);
+
+        if (! ($result['ok'] ?? false)) {
+            return back()->withErrors(['email' => $result['message'] ?? 'Email atau kata sandi tidak sesuai.']);
+        }
+
+        $coreUser = $result['data'] ?? [];
+        $coreUserId = (string) ($coreUser['id'] ?? Str::uuid());
+
+        $hubUser = HubUser::updateOrCreate(
+            ['core_user_id' => $coreUserId],
+            [
+                'yota_id' => (string) ($coreUser['yota_id'] ?? 'YT-SSO'),
+                'full_name' => (string) ($coreUser['full_name'] ?? $email),
+                'email' => (string) ($coreUser['email'] ?? $email),
+                'account_status' => (string) ($coreUser['account_status'] ?? 'active'),
+                'qr_token' => HubUser::where('core_user_id', $coreUserId)->value('qr_token') ?? 'yota_qr_'.Str::random(32),
+            ]
+        );
+
+        UserPreference::firstOrCreate(['core_user_id' => $hubUser->core_user_id]);
+
+        Auth::login($hubUser, remember: true);
+        $request->session()->regenerate();
+
+        return redirect()->route('hub.home');
+    }
+
+    public function showRegister(Request $request): HttpResponse
+    {
+        if ($request->user()) {
+            return redirect()->route('hub.home');
+        }
+
+        return Inertia::render('Auth/Register');
+    }
+
+    public function register(Request $request, YotaCoreClient $coreClient): RedirectResponse
+    {
+        $validated = $request->validate([
+            'full_name' => ['required', 'string', 'min:3', 'max:150'],
+            'email' => ['required', 'email', 'max:190'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'region' => ['nullable', 'string', 'max:120'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'full_name.required' => 'Nama lengkap wajib diisi.',
+            'full_name.min' => 'Nama lengkap minimal 3 karakter.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'password.required' => 'Kata sandi wajib diisi.',
+            'password.min' => 'Kata sandi minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+        $result = $coreClient->registerUser([
+            'full_name' => trim($validated['full_name']),
+            'email' => $email,
+            'phone' => $validated['phone'] ?? null,
+            'password' => $validated['password'],
+        ]);
+
+        if (! ($result['ok'] ?? false)) {
+            return back()->withErrors(['email' => $result['message'] ?? 'Pendaftaran ke SIYOTA Core gagal.']);
+        }
+
+        $coreUser = $result['data'] ?? [];
+        $coreUserId = (string) ($coreUser['id'] ?? Str::uuid());
+
+        $hubUser = HubUser::updateOrCreate(
+            ['core_user_id' => $coreUserId],
+            [
+                'yota_id' => (string) ($coreUser['yota_id'] ?? 'YT-SSO'),
+                'full_name' => (string) ($coreUser['full_name'] ?? trim($validated['full_name'])),
+                'email' => (string) ($coreUser['email'] ?? $email),
+                'region' => ! empty($validated['region']) ? trim($validated['region']) : null,
+                'account_status' => (string) ($coreUser['account_status'] ?? 'active'),
+                'qr_token' => 'yota_qr_'.Str::random(32),
+            ]
+        );
+
+        UserPreference::firstOrCreate(['core_user_id' => $hubUser->core_user_id]);
+
+        Auth::login($hubUser, remember: true);
+        $request->session()->regenerate();
+
+        return redirect()->route('hub.home')->with('flash_success', 'Akun berhasil dibuat dan tersinkronisasi ke SIYOTA Core SSO.');
+    }
+
     public function redirect(Request $request): RedirectResponse
     {
         $state = Str::random(40);
@@ -44,7 +157,10 @@ class KeycloakBffController extends Controller
             'code_challenge_method' => 'S256',
         ];
 
-        if (! empty($kc['idp_hint'])) {
+        $provider = $request->query('provider');
+        if ($provider === 'google') {
+            $params['kc_idp_hint'] = 'google';
+        } elseif ($provider !== 'standard' && ! empty($kc['idp_hint'])) {
             $params['kc_idp_hint'] = $kc['idp_hint'];
         }
 

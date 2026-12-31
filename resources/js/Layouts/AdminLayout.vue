@@ -215,6 +215,21 @@ const signOut = () => router.post('/auth/logout');
 
         <!-- Main Workspace -->
         <div class="min-w-0 flex flex-col">
+            <div
+                v-if="page.props.impersonation?.active"
+                class="bg-amber-500 text-slate-950 px-4 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2"
+            >
+                <span>
+                    Mode Impersonate aktif: Anda masuk sebagai <strong>{{ page.props.impersonation.target_name }}</strong>.
+                </span>
+                <button
+                    type="button"
+                    @click="router.post('/admin/impersonate/stop')"
+                    class="rounded-lg bg-slate-950 px-3 py-1 text-[11px] font-bold text-white hover:bg-slate-800 transition"
+                >
+                    Kembali ke Super Admin
+                </button>
+            </div>
             <header class="sticky top-0 z-30 h-[64px] bg-white border-b border-[#D8E1DC] px-4 md:px-6 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <button type="button" class="md:hidden p-2 rounded-[8px] border border-[#D8E1DC]" @click="mobileOpen = true" aria-label="Buka navigasi">

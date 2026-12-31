@@ -127,7 +127,7 @@ const signOut = () => router.post('/auth/logout');
                     Demo Lokal
                 </button>
                 <a
-                    href="/auth/login"
+                    href="/login"
                     class="inline-flex items-center gap-2 px-4 py-2 rounded-[8px] bg-[#163A35] text-white text-xs font-semibold hover:bg-[#17644E] transition"
                 >
                     <LogIn class="w-4 h-4" />
@@ -160,6 +160,22 @@ const signOut = () => router.post('/auth/logout');
 
     <!-- AUTHENTICATED MEMBER WORKSPACE (V6 Professional Exact Shell) -->
     <div v-else class="min-h-screen bg-[#F3F5F4] text-[#182B2A] font-sans antialiased pb-24 md:pb-0">
+        <!-- Impersonation Banner -->
+        <div
+            v-if="page.props.impersonation?.active"
+            class="bg-amber-500 text-slate-950 px-4 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2"
+        >
+            <span>
+                Mode Impersonate aktif: Anda melihat YOTA HUB sebagai <strong>{{ page.props.impersonation.target_name }}</strong> ({{ page.props.impersonation.target_email }}).
+            </span>
+            <button
+                type="button"
+                @click="router.post('/admin/impersonate/stop')"
+                class="rounded-lg bg-slate-950 px-3 py-1 text-[11px] font-bold text-white hover:bg-slate-800 transition"
+            >
+                Kembali ke Super Admin
+            </button>
+        </div>
         <!-- Topbar (68px white bar) -->
         <header class="sticky top-0 z-30 h-[60px] md:h-[68px] bg-white border-b border-[#D8E0DD] px-3.5 md:px-7 flex items-center justify-between gap-3">
             <Link href="/" class="flex items-center gap-2.5 shrink-0">

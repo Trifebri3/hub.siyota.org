@@ -17,7 +17,11 @@ use Illuminate\Support\Facades\Route;
 Route::get('/api/public/catalog', [PublicCatalogController::class, 'index'])->name('api.public.catalog');
 Route::post('/api/ecosystem/sync', [EcosystemIntegrationController::class, 'receiveSync'])->name('api.ecosystem.sync');
 
-// OIDC BFF Authentication (Keycloak id.siyota.or.id)
+// Login Portal, Registrasi SSO SIYOTA Core, & OIDC BFF Authentication
+Route::get('/login', [KeycloakBffController::class, 'showLogin'])->name('hub.login');
+Route::post('/login', [KeycloakBffController::class, 'loginStandard'])->name('hub.login.attempt');
+Route::get('/register', [KeycloakBffController::class, 'showRegister'])->name('hub.register');
+Route::post('/register', [KeycloakBffController::class, 'register'])->name('hub.register.store');
 Route::get('/auth/login', [KeycloakBffController::class, 'redirect'])->name('auth.login');
 Route::get('/auth/callback', [KeycloakBffController::class, 'callback'])->name('auth.callback');
 Route::post('/auth/backchannel-logout', [KeycloakBffController::class, 'backchannelLogout'])->name('auth.backchannel-logout');
@@ -73,6 +77,9 @@ Route::patch('/admin/registrations/{registration}/checkin', [AdminStudioControll
 Route::post('/admin/registrations/scan-qr', [AdminStudioController::class, 'scanQr'])->name('hub.admin.registrations.scan-qr');
 Route::patch('/admin/reports/{report}/resolve', [AdminStudioController::class, 'resolveReport'])->name('hub.admin.reports.resolve');
 Route::patch('/admin/users/{hubUser}/access', [AdminStudioController::class, 'updateUserAccess'])->name('hub.admin.users.access');
+Route::post('/admin/users', [AdminStudioController::class, 'storeHubUser'])->name('hub.admin.users.store');
+Route::post('/admin/users/{hubUser}/impersonate', [AdminStudioController::class, 'impersonateUser'])->name('hub.admin.users.impersonate');
+Route::post('/admin/impersonate/stop', [AdminStudioController::class, 'stopImpersonate'])->name('hub.admin.impersonate.stop');
 Route::patch('/admin/features/{key}/toggle', [AdminStudioController::class, 'toggleFeature'])->name('hub.admin.features.toggle');
 Route::post('/admin/studio/banners', [AdminStudioController::class, 'storeBanner'])->name('hub.admin.banners.store');
 Route::patch('/admin/studio/banners/{banner}/toggle', [AdminStudioController::class, 'toggleBanner'])->name('hub.admin.banners.toggle');

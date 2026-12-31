@@ -55,4 +55,72 @@ class YotaCoreClient
 
         return $response->successful() ? ($response->json('data') ?? []) : [];
     }
+
+    /**
+     * Register a new account in YOTA Core for unified SSO.
+     *
+     * @return array{ok: bool, data?: array<string, mixed>, message?: string}
+     */
+    public function registerUser(array $payload): array
+    {
+        try {
+            $response = Http::withHeaders([
+                'X-Ecosystem-Key' => (string) env('ECOSYSTEM_SYNC_KEY', 'siyota-ecosystem-sync'),
+            ])
+                ->acceptJson()
+                ->timeout(8)
+                ->post($this->baseUrl().'/sso/register', $payload);
+
+            if ($response->successful()) {
+                return ['ok' => true, 'data' => $response->json('data') ?? []];
+            }
+
+            $errors = $response->json('errors');
+            $firstError = is_array($errors) ? collect($errors)->flatten()->first() : null;
+
+            return [
+                'ok' => false,
+                'message' => $firstError ?: ($response->json('message') ?? 'Pendaftaran ke SIYOTA Core gagal.'),
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'ok' => false,
+                'message' => 'Tidak dapat terhubung ke server SIYOTA Core saat ini.',
+            ];
+        }
+    }
+
+    /**
+     * Authenticate email and password against YOTA Core.
+     *
+     * @return array{ok: bool, data?: array<string, mixed>, message?: string}
+     */
+    public function authenticateUser(string $email, string $password): array
+    {
+        try {
+            $response = Http::withHeaders([
+                'X-Ecosystem-Key' => (string) env('ECOSYSTEM_SYNC_KEY', 'siyota-ecosystem-sync'),
+            ])
+                ->acceptJson()
+                ->timeout(8)
+                ->post($this->baseUrl().'/sso/authenticate', [
+                    'email' => $email,
+                    'password' => $password,
+                ]);
+
+            if ($response->successful()) {
+                return ['ok' => true, 'data' => $response->json('data') ?? []];
+            }
+
+            return [
+                'ok' => false,
+                'message' => $response->json('message') ?? 'Email atau kata sandi tidak sesuai.',
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'ok' => false,
+                'message' => 'Tidak dapat terhubung ke server SIYOTA Core saat ini.',
+            ];
+        }
+    }
 }

@@ -29,7 +29,7 @@ class HubController extends Controller
     {
         $user = $request->user();
         if (! $user) {
-            return redirect()->route('auth.login');
+            return redirect()->route('hub.login');
         }
 
         $banners = Schema::hasTable('hub_banners')
