@@ -39,7 +39,8 @@ const demoAuthEnabled = computed(() => Boolean(page.props.demoAuthEnabled));
 const currentUrl = computed(() => page.url.split('?')[0]);
 
 const isAdmin = computed(() =>
-    user.value && ['admin', 'super_admin', 'staff', 'executive_director'].includes(String(user.value.role).toLowerCase())
+    Boolean(user.value?.is_admin) ||
+    (user.value && ['admin', 'super_admin', 'staff', 'executive_director'].includes(String(user.value.role).toLowerCase()))
 );
 
 const isAdminView = computed(() => currentUrl.value.startsWith('/admin'));
@@ -224,9 +225,10 @@ const signOut = () => router.post('/auth/logout');
                 <Link
                     v-if="isAdmin"
                     :href="isAdminView ? '/' : '/admin/studio'"
-                    class="hidden sm:inline-flex items-center px-3.5 py-2 rounded-[8px] bg-[#163A35] hover:bg-[#17644E] text-white text-xs font-semibold transition"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-[8px] bg-[#163A35] hover:bg-[#17644E] text-white text-xs font-semibold transition shrink-0"
                 >
-                    {{ isAdminView ? 'Mode Sobat' : 'Admin' }}
+                    <SlidersHorizontal class="w-3.5 h-3.5" />
+                    <span>{{ isAdminView ? 'Mode Sobat' : 'Mode Admin' }}</span>
                 </Link>
             </div>
         </header>

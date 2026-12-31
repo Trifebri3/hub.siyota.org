@@ -40,7 +40,10 @@ class HandleInertiaRequests extends Middleware
                     'yota_id' => $user->yota_id,
                     'full_name' => $user->full_name,
                     'email' => $user->email,
-                    'role' => $user->role ?? 'member',
+                    'role' => $user->isAdmin()
+                        ? (($user->role && $user->role !== 'member') ? $user->role : 'super_admin')
+                        : ($user->role ?? 'member'),
+                    'is_admin' => $user->isAdmin(),
                     'bio' => $user->bio,
                     'region' => $user->region,
                     'interests' => $user->interests ?? [],

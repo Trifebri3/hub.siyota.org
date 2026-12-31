@@ -15,7 +15,7 @@ class AdminStudioController extends Controller
     private function authorizeAdmin(Request $request): void
     {
         $user = $request->user();
-        abort_unless($user !== null && in_array($user->role, ['admin', 'super_admin', 'staff', 'executive_director'], true), 403);
+        abort_unless($user !== null && $user->isAdmin(), 403);
     }
 
     public function index(Request $request): Response
