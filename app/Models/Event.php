@@ -10,7 +10,7 @@ class Event extends Model
     use HasUuids;
 
     protected $fillable = [
-        'title', 'slug', 'category', 'visibility', 'description',
+        'title', 'slug', 'category', 'visibility', 'description', 'banner_url',
         'location_name', 'is_online', 'starts_at', 'ends_at',
         'capacity', 'status', 'created_by',
     ];

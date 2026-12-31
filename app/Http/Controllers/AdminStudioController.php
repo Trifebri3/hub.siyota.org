@@ -199,6 +199,7 @@ class AdminStudioController extends Controller
                 'title' => $event->title,
                 'category' => $event->category ?? 'Volunteer',
                 'description' => $event->description,
+                'banner_url' => $event->banner_url,
                 'location_name' => $event->location_name,
                 'is_online' => (bool) $event->is_online,
                 'starts_at' => $event->starts_at?->format('Y-m-d\TH:i'),
@@ -323,7 +324,20 @@ class AdminStudioController extends Controller
             'location_name' => ['nullable', 'string', 'max:160'],
             'is_online' => ['boolean'],
             'capacity' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            'banner' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
+
+        $bannerUrl = null;
+        if ($request->hasFile('banner')) {
+            $file = $request->file('banner');
+            $dir = public_path('uploads/banners');
+            if (! is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $filename = 'event_'.time().'_'.Str::random(8).'.'.$file->getClientOriginalExtension();
+            $file->move($dir, $filename);
+            $bannerUrl = '/uploads/banners/'.$filename;
+        }
 
         $event = Event::create([
             'title' => $validated['title'],
@@ -331,6 +345,7 @@ class AdminStudioController extends Controller
             'category' => $validated['category'],
             'visibility' => 'public',
             'description' => $validated['description'] ?? 'Program aksi dan kolaborasi YOTA HUB.',
+            'banner_url' => $bannerUrl,
             'location_name' => $validated['location_name'] ?? 'Bandung / Online',
             'is_online' => (bool) ($validated['is_online'] ?? false),
             'capacity' => $validated['capacity'] ?? 100,

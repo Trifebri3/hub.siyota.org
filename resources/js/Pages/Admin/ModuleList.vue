@@ -62,7 +62,35 @@ const eventForm = reactive({
     selection_mode: 'manual',
     xp_reward: 100,
     badge_name: 'Kontributor Aktif',
+    banner: null,
 });
+
+const eventBannerPreview = ref('');
+const eventBannerDimensions = ref('');
+
+const handleProgramBanner = (event, target = 'event') => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (target === 'event') {
+        eventForm.banner = file;
+    } else {
+        contextForm.banner = file;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const src = String(e.target?.result || '');
+        if (target === 'event') eventBannerPreview.value = src;
+        else contextBannerPreview.value = src;
+        const img = new Image();
+        img.onload = () => {
+            const dim = `${img.naturalWidth} x ${img.naturalHeight} px`;
+            if (target === 'event') eventBannerDimensions.value = dim;
+            else contextBannerDimensions.value = dim;
+        };
+        img.src = src;
+    };
+    reader.readAsDataURL(file);
+};
 
 const bannerForm = reactive({
     title: '',
@@ -110,7 +138,11 @@ const contextForm = reactive({
     reference: '',
     quotaOrStock: 50,
     description: '',
+    banner: null,
 });
+
+const contextBannerPreview = ref('');
+const contextBannerDimensions = ref('');
 
 watch(() => props.moduleKey, () => {
     builderStep.value = 1;
@@ -251,10 +283,18 @@ const submitCreate = () => {
             location_name: eventForm.location_name,
             capacity: eventForm.capacity,
             description: eventForm.description,
-            is_online: eventForm.is_online,
+            is_online: eventForm.is_online ? 1 : 0,
+            ...(eventForm.banner ? { banner: eventForm.banner } : {}),
         }, {
+            forceFormData: true,
             preserveScroll: true,
-            onSuccess: () => { modalOpen.value = false; builderStep.value = 1; },
+            onSuccess: () => {
+                modalOpen.value = false;
+                builderStep.value = 1;
+                eventForm.banner = null;
+                eventBannerPreview.value = '';
+                eventBannerDimensions.value = '';
+            },
         });
         return;
     }
@@ -266,8 +306,10 @@ const submitCreate = () => {
         location_name: contextForm.reference || '-',
         capacity: Number(contextForm.quotaOrStock) || 100,
         description: contextForm.description,
-        is_online: true,
+        is_online: 1,
+        ...(contextForm.banner ? { banner: contextForm.banner } : {}),
     }, {
+        forceFormData: true,
         preserveScroll: true,
         onSuccess: () => {
             modalOpen.value = false;
@@ -275,6 +317,9 @@ const submitCreate = () => {
             contextForm.subType = '';
             contextForm.reference = '';
             contextForm.description = '';
+            contextForm.banner = null;
+            contextBannerPreview.value = '';
+            contextBannerDimensions.value = '';
         },
     });
 };
@@ -568,6 +613,26 @@ const toggleItemStatus = (item) => {
                                 </select>
                             </div>
                         </div>
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-slate-700">Banner / Gambar Sampul Kegiatan</label>
+                            <div class="rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 p-3 space-y-1.5">
+                                <p class="text-[11px] font-semibold text-[#0f4734]">
+                                    Rekomendasi: <span class="font-mono">1200 x 630 px</span> (Rasio <span class="font-mono">16:9</span>) · Maks 5 MB
+                                </p>
+                                <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    @change="handleProgramBanner($event, 'event')"
+                                    class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-[#0f4734] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
+                                />
+                                <div v-if="eventBannerPreview" class="pt-1 space-y-1">
+                                    <img :src="eventBannerPreview" alt="Preview" class="h-20 w-full rounded-lg object-cover border border-slate-200" />
+                                    <p v-if="eventBannerDimensions" class="text-[11px] font-semibold text-slate-700">
+                                        Dimensi: <span class="font-mono text-[#0f4734]">{{ eventBannerDimensions }}</span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <div v-else-if="builderStep === 2" class="space-y-3">
@@ -681,6 +746,27 @@ const toggleItemStatus = (item) => {
                     <div>
                         <label class="mb-1 block text-xs font-semibold text-slate-700">Keterangan / Isi Ringkas</label>
                         <textarea v-model="contextForm.description" rows="3" placeholder="Tuliskan penjelasan lengkap di sini..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-slate-700">Banner / Gambar Sampul</label>
+                        <div class="rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 p-3 space-y-1.5">
+                            <p class="text-[11px] font-semibold text-[#0f4734]">
+                                Rekomendasi: <span class="font-mono">1200 x 630 px</span> (Rasio <span class="font-mono">16:9</span>) · Maks 5 MB
+                            </p>
+                            <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                @change="handleProgramBanner($event, 'context')"
+                                class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-[#0f4734] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
+                            />
+                            <div v-if="contextBannerPreview" class="pt-1 space-y-1">
+                                <img :src="contextBannerPreview" alt="Preview" class="h-20 w-full rounded-lg object-cover border border-slate-200" />
+                                <p v-if="contextBannerDimensions" class="text-[11px] font-semibold text-slate-700">
+                                    Dimensi: <span class="font-mono text-[#0f4734]">{{ contextBannerDimensions }}</span>
+                                </p>
+                            </div>
+                        </div>
                     </div>
 
                     <button type="submit" class="w-full rounded-xl bg-[#0f4734] py-2.5 text-xs font-semibold text-white hover:bg-[#0b3828]">

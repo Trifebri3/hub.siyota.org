@@ -67,7 +67,7 @@ const checkInEvent = (id) => router.post(`/kegiatan/${id}/checkin`, {}, { preser
             <!-- Featured Activity Hero Card (Matching Mockup) -->
             <article v-if="featuredEvent" class="rounded-3xl bg-white border border-slate-200/80 overflow-hidden shadow-xs grid md:grid-cols-12">
                 <div class="md:col-span-5 relative h-52 md:h-auto">
-                    <img :src="eventPhotos[0]" :alt="featuredEvent.title" class="w-full h-full object-cover" />
+                    <img :src="featuredEvent.banner_url || eventPhotos[0]" :alt="featuredEvent.title" class="w-full h-full object-cover" />
                     <span class="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-white/95 text-[#17644E] text-xs font-bold shadow">
                         {{ featuredEvent.visibility === 'public' ? 'Terbuka · Rekomendasi' : 'Khusus Anggota' }}
                     </span>
@@ -121,7 +121,7 @@ const checkInEvent = (id) => router.post(`/kegiatan/${id}/checkin`, {}, { preser
                     >
                         <div class="flex gap-3.5">
                             <img
-                                :src="eventPhotos[(idx + 1) % eventPhotos.length]"
+                                :src="event.banner_url || eventPhotos[(idx + 1) % eventPhotos.length]"
                                 :alt="event.title"
                                 class="w-20 h-20 rounded-xl object-cover shrink-0"
                             />
