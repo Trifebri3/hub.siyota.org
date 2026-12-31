@@ -15,6 +15,15 @@ use Illuminate\Support\Facades\Route;
 
 // Public Catalog API (synced with siyota.or.id/hub)
 Route::get('/api/public/catalog', [PublicCatalogController::class, 'index'])->name('api.public.catalog');
+Route::get('/api/public/avatar/{yotaId}', function (string $yotaId) {
+    $hubUser = \App\Models\HubUser::where('yota_id', $yotaId)->first(['avatar_url']);
+    $url = $hubUser?->avatar_url;
+    if ($url && str_starts_with($url, '/')) {
+        $url = rtrim((string) config('yota.apps.hub', 'https://hub.siyota.or.id'), '/').$url;
+    }
+
+    return response()->json(['avatar_url' => $url ?: null]);
+})->name('api.public.avatar');
 Route::post('/api/ecosystem/sync', [EcosystemIntegrationController::class, 'receiveSync'])->name('api.ecosystem.sync');
 
 // Login Portal, Registrasi SSO SIYOTA Core, & OIDC BFF Authentication

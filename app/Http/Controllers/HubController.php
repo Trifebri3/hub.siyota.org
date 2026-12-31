@@ -579,7 +579,19 @@ class HubController extends Controller
         $filename = 'avatar_'.$user->id.'_'.time().'.'.$file->getClientOriginalExtension();
         $file->move($dir, $filename);
 
-        $user->update(['avatar_url' => '/uploads/avatars/'.$filename]);
+        $relativeAvatar = '/uploads/avatars/'.$filename;
+        $user->update(['avatar_url' => $relativeAvatar]);
+
+        $fullAvatar = rtrim((string) config('yota.apps.hub', 'https://hub.siyota.or.id'), '/').$relativeAvatar;
+        if ($user->core_user_id) {
+            try {
+                \Illuminate\Support\Facades\DB::connection('core')
+                    ->table('users')
+                    ->where('id', $user->core_user_id)
+                    ->update(['avatar_url' => $fullAvatar, 'updated_at' => now()]);
+            } catch (\Throwable) {
+            }
+        }
 
         return back()->with('flash_success', 'Foto profil berhasil diperbarui.');
     }
