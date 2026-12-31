@@ -24,6 +24,7 @@ const props = defineProps({
             works_count: 0,
         }),
     },
+    skillsPassport: { type: Array, default: () => [] },
     journeyItems: { type: Array, default: () => [] },
 });
 
@@ -91,6 +92,28 @@ const formatDate = (iso) => {
                 <div class="rounded-[12px] bg-white border border-[#D8E0DD] p-4 space-y-1">
                     <span class="text-[11px] font-semibold text-[#5B6D6A]">Karya &amp; Aksi</span>
                     <div class="text-xl font-extrabold text-[#163A35]">{{ stats.works_count }}</div>
+                </div>
+            </div>
+
+            <!-- Unified Skills Passport -->
+            <div class="rounded-[14px] bg-white border border-[#D8E0DD] p-5 sm:p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-extrabold text-[#182B2A]">My Skills Passport</h2>
+                        <p class="text-xs text-[#5B6D6A]">Kompetensi terintegrasi berdasarkan pembelajaran EDU, kontribusi OS, dan aksi HUB.</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-[6px] bg-[#E8EFEC] text-[#17644E] text-[11px] font-bold">Unified Sync</span>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <div v-for="s in skillsPassport" :key="s.skill_name" class="rounded-[10px] border border-[#E4EAE7] p-3.5 space-y-2">
+                        <div class="flex items-center justify-between text-xs font-bold text-[#182B2A]">
+                            <span>{{ s.skill_name }}</span>
+                            <span class="text-[#17644E]">{{ s.score }}%</span>
+                        </div>
+                        <div class="w-full h-2 rounded-full bg-[#E6ECE9] overflow-hidden">
+                            <div class="h-full bg-[#17644E] rounded-full" :style="{ width: `${s.score}%` }" />
+                        </div>
+                    </div>
                 </div>
             </div>
 

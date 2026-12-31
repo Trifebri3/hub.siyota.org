@@ -8,6 +8,7 @@ import {
     LayoutDashboard,
     LogOut,
     Menu,
+    Network,
     Search,
     Settings,
     Shield,
@@ -37,6 +38,7 @@ const allMenus = [
     { id: 'content', label: 'Content', icon: FileText },
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'access', label: 'Access Control', icon: Shield },
+    { id: 'integrations', label: 'Integrations', icon: Network },
     { id: 'system', label: 'System Settings', icon: Settings },
 ];
 

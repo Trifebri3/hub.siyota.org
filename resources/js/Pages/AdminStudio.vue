@@ -14,6 +14,7 @@ const props = defineProps({
     missions: { type: Array, default: () => [] },
     featureToggles: { type: Array, default: () => [] },
     auditLogs: { type: Array, default: () => [] },
+    ecosystemStats: { type: Object, default: () => ({ os_synced: 0, edu_synced: 0, id_synced: 0, pending_events: 0, failed_events: 0, recent_events: [] }) },
 });
 
 const activeMenu = ref('overview');
@@ -37,6 +38,7 @@ const studioTabs = [
     { id: 'communication', label: 'Communication' },
     { id: 'reports', label: 'Reports' },
     { id: 'team', label: 'Team Access' },
+    { id: 'integration', label: 'Program Integration' },
 ];
 
 const filteredPrograms = computed(() => {
@@ -81,6 +83,16 @@ const studioForm = reactive({
     communication_config: { auto_email: true, announcement: '' },
     certificate_config: { enabled: true, min_attendance: 1 },
     team_access: [],
+    integration: {
+        os_connected: false,
+        os_project_id: '',
+        os_project_name: '',
+        edu_connected: false,
+        edu_course_id: '',
+        edu_course_name: '',
+        edu_required_before_impl: true,
+        sync_categories: ['project_membership', 'task_completion', 'attendance', 'learning_progress', 'certificates', 'xp_achievements'],
+    },
 });
 
 const openStudio = (prog) => {
@@ -105,11 +117,21 @@ const openStudio = (prog) => {
         communication_config: { ...(prog.communication_config || { auto_email: true, announcement: '' }) },
         certificate_config: { ...(prog.certificate_config || { enabled: true, min_attendance: 1 }) },
         team_access: [...(prog.team_access || [])],
+        integration: JSON.parse(JSON.stringify(prog.integration || {
+            os_connected: false, os_project_id: '', os_project_name: '',
+            edu_connected: false, edu_course_id: '', edu_course_name: '',
+            edu_required_before_impl: true,
+            sync_categories: ['project_membership', 'task_completion', 'attendance', 'learning_progress', 'certificates', 'xp_achievements'],
+        })),
     });
 };
 
 const saveStudioConfig = () => {
     if (!activeProgram.value) return;
+    if (studioTab.value === 'integration') {
+        router.patch(`/admin/programs/${activeProgram.value.id}/integration`, studioForm.integration, { preserveScroll: true });
+        return;
+    }
     router.patch(`/admin/programs/${activeProgram.value.id}/config`, studioForm, { preserveScroll: true });
 };
 
@@ -407,6 +429,50 @@ const activeFeatureCount = computed(() => props.featureToggles.filter((f) => f.i
                         </div>
                     </template>
 
+                    <template v-else-if="studioTab === 'integration'">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-bold">Program Integration Builder</h3>
+                                <p class="text-[11px] text-[#64748B]">Hubungkan program ini dengan YOTA OS dan YOTA EDU tanpa menulis kode.</p>
+                            </div>
+                            <button type="button" @click="saveStudioConfig" class="px-3 py-1.5 rounded-[7px] bg-[#17644E] text-white text-xs font-semibold">Simpan Integration</button>
+                        </div>
+                        <div class="grid md:grid-cols-2 gap-3 text-xs">
+                            <div class="p-3.5 rounded-[9px] border border-[#DCE3DF] space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <strong>YOTA OS · Project &amp; Operations</strong>
+                                    <label class="flex items-center gap-1.5 font-semibold"><input type="checkbox" v-model="studioForm.integration.os_connected"> Hubungkan</label>
+                                </div>
+                                <input v-model="studioForm.integration.os_project_name" placeholder="Nama project terhubung (mis. Disaster Resilience 2027)" class="w-full px-3 py-1.5 rounded border border-[#DCE3DF]">
+                                <input v-model="studioForm.integration.os_project_id" placeholder="ID Project OS (opsional)" class="w-full px-3 py-1.5 rounded border border-[#DCE3DF]">
+                            </div>
+                            <div class="p-3.5 rounded-[9px] border border-[#DCE3DF] space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <strong>YOTA EDU · Learning &amp; Competency</strong>
+                                    <label class="flex items-center gap-1.5 font-semibold"><input type="checkbox" v-model="studioForm.integration.edu_connected"> Hubungkan</label>
+                                </div>
+                                <input v-model="studioForm.integration.edu_course_name" placeholder="Nama kursus/shortcourse (mis. Shortcourse Disaster Resilience)" class="w-full px-3 py-1.5 rounded border border-[#DCE3DF]">
+                                <label class="flex items-center gap-1.5"><input type="checkbox" v-model="studioForm.integration.edu_required_before_impl"> Wajib lulus sebelum tahap implementasi OS</label>
+                            </div>
+                        </div>
+                        <div class="p-3.5 rounded-[9px] border border-[#DCE3DF] space-y-2 text-xs">
+                            <strong>Automatic Data Sync ({{ studioForm.integration.sync_categories.length }} kategori dipilih)</strong>
+                            <div class="grid sm:grid-cols-3 gap-2">
+                                <label v-for="cat in [
+                                    { k: 'project_membership', l: 'Project membership' },
+                                    { k: 'task_completion', l: 'Task completion' },
+                                    { k: 'attendance', l: 'Attendance & contribution' },
+                                    { k: 'learning_progress', l: 'Learning progress' },
+                                    { k: 'certificates', l: 'Certificates & skills' },
+                                    { k: 'xp_achievements', l: 'XP & achievements' },
+                                ]" :key="cat.k" class="flex items-center gap-2 p-2 rounded border border-[#EEF2F0]">
+                                    <input type="checkbox" :value="cat.k" v-model="studioForm.integration.sync_categories">
+                                    <span>{{ cat.l }}</span>
+                                </label>
+                            </div>
+                        </div>
+                    </template>
+
                     <template v-else>
                         <h3 class="text-sm font-bold uppercase">{{ studioTab }}</h3>
                         <p class="text-xs text-[#64748B]">Pengaturan modul <strong>{{ studioTab }}</strong> untuk program {{ activeProgram.title }}. Klik Simpan Konfigurasi di atas untuk menyimpan ke database.</p>
@@ -564,7 +630,53 @@ const activeFeatureCount = computed(() => props.featureToggles.filter((f) => f.i
             </div>
         </template>
 
-        <!-- 8. SYSTEM SETTINGS (GLOBAL FEATURE CONTROL & AUDIT) -->
+        <!-- 8. INTEGRATIONS (SIYOTA INTEGRATION CENTER) -->
+        <template v-if="activeMenu === 'integrations'">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Integration Engine / Super Admin</div>
+                    <h1 class="text-xl font-extrabold text-[#192D28]">SIYOTA Integration Center</h1>
+                    <p class="text-xs text-[#64748B]">Single Identity, Connected Data, Multiple Workspaces — monitoring sinkronisasi lintas platform.</p>
+                </div>
+                <button type="button" @click="router.post('/admin/integrations/reconcile', {}, { preserveScroll: true })" class="px-3.5 py-2 rounded-[8px] bg-[#17644E] text-white text-xs font-semibold">
+                    Jalankan Rekonsiliasi Manual
+                </button>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-3.5">
+                <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4 space-y-2">
+                    <div class="flex items-center justify-between"><strong class="text-sm">YOTA OS</strong><span class="px-2 py-0.5 rounded bg-[#E8F0EC] text-[#17644E] text-[10.5px] font-bold">Connected</span></div>
+                    <div class="text-[11px] font-mono text-[#64748B]">os.siyota.or.id</div>
+                    <div class="text-xs">Synced records: <strong>{{ ecosystemStats.os_synced }}</strong> · Mode: Automatic</div>
+                </div>
+                <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4 space-y-2">
+                    <div class="flex items-center justify-between"><strong class="text-sm">YOTA EDU</strong><span class="px-2 py-0.5 rounded bg-[#E8F0EC] text-[#17644E] text-[10.5px] font-bold">Connected</span></div>
+                    <div class="text-[11px] font-mono text-[#64748B]">edu.siyota.or.id</div>
+                    <div class="text-xs">Synced records: <strong>{{ ecosystemStats.edu_synced }}</strong> · Mode: Automatic</div>
+                </div>
+                <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4 space-y-2">
+                    <div class="flex items-center justify-between"><strong class="text-sm">SIYOTA ID</strong><span class="px-2 py-0.5 rounded bg-[#E8F0EC] text-[#17644E] text-[10.5px] font-bold">Connected</span></div>
+                    <div class="text-[11px] font-mono text-[#64748B]">id.siyota.or.id</div>
+                    <div class="text-xs">Synced profiles: <strong>{{ ecosystemStats.id_synced }}</strong> · Pending: <strong>{{ ecosystemStats.pending_events }}</strong> · Failed: <strong>{{ ecosystemStats.failed_events }}</strong></div>
+                </div>
+            </div>
+
+            <div class="bg-white border border-[#DCE3DF] rounded-[10px] p-4 space-y-3">
+                <h2 class="text-sm font-bold">Pemisahan Data Internal &amp; Eksternal (YOTA OS → HUB)</h2>
+                <div class="grid sm:grid-cols-2 gap-3 text-xs">
+                    <div class="p-3 rounded-[8px] bg-[#F4F8F6] border border-[#C5DDD4]">
+                        <strong class="text-[#17644E]">Tersinkron ke HUB (Diizinkan):</strong>
+                        <p class="text-[#475569] mt-1">Nama proyek pengguna, penugasan pribadi, status penyelesaian tugas, jam kontribusi terverifikasi, riwayat kehadiran pribadi.</p>
+                    </div>
+                    <div class="p-3 rounded-[8px] bg-rose-50/70 border border-rose-200">
+                        <strong class="text-rose-800">Diblokir (Khusus Internal OS):</strong>
+                        <p class="text-rose-700 mt-1">Catatan rahasia pengelola, evaluasi internal staf, keuangan operasional, percakapan internal tim, dokumen rahasia organisasi.</p>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <!-- 9. SYSTEM SETTINGS (GLOBAL FEATURE CONTROL & AUDIT) -->
         <template v-if="activeMenu === 'system'">
             <div class="flex flex-wrap items-end justify-between gap-3">
                 <div>

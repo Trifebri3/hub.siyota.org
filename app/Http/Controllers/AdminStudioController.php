@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Community;
+use App\Models\EcosystemProgramMapping;
+use App\Models\EcosystemSyncEvent;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\HubAuditLog;
@@ -71,13 +73,17 @@ class AdminStudioController extends Controller
         $configs = Schema::hasTable('hub_program_configs')
             ? HubProgramConfig::all()->keyBy('event_id')
             : collect();
+        $mappings = Schema::hasTable('ecosystem_program_mappings')
+            ? EcosystemProgramMapping::all()->keyBy('event_id')
+            : collect();
 
         $regCounts = Schema::hasTable('event_registrations')
             ? EventRegistration::selectRaw('event_id, count(*) as total')->groupBy('event_id')->pluck('total', 'event_id')
             : collect();
 
-        $programs = $events->map(function (Event $event) use ($configs, $regCounts) {
+        $programs = $events->map(function (Event $event) use ($configs, $mappings, $regCounts) {
             $cfg = $configs->get($event->id);
+            $map = $mappings->get($event->id);
 
             return [
                 'id' => $event->id,
@@ -106,6 +112,16 @@ class AdminStudioController extends Controller
                 'communication_config' => $cfg?->communication_config ?? ['auto_email' => true, 'announcement' => ''],
                 'certificate_config' => $cfg?->certificate_config ?? ['enabled' => true, 'min_attendance' => 1],
                 'team_access' => $cfg?->team_access ?? [],
+                'integration' => [
+                    'os_connected' => (bool) ($map?->os_connected ?? false),
+                    'os_project_id' => $map?->os_project_id ?? '',
+                    'os_project_name' => $map?->os_project_name ?? '',
+                    'edu_connected' => (bool) ($map?->edu_connected ?? false),
+                    'edu_course_id' => $map?->edu_course_id ?? '',
+                    'edu_course_name' => $map?->edu_course_name ?? '',
+                    'edu_required_before_impl' => (bool) ($map?->edu_required_before_impl ?? true),
+                    'sync_categories' => $map?->sync_categories ?? ['project_membership', 'task_completion', 'attendance', 'learning_progress', 'certificates', 'xp_achievements'],
+                ],
             ];
         })->values();
 
@@ -156,6 +172,14 @@ class AdminStudioController extends Controller
             'missions' => Schema::hasTable('hub_missions') ? HubMission::latest()->get() : [],
             'featureToggles' => $featureToggles,
             'auditLogs' => Schema::hasTable('hub_audit_logs') ? HubAuditLog::latest('created_at')->limit(25)->get() : [],
+            'ecosystemStats' => [
+                'os_synced' => Schema::hasTable('ecosystem_sync_events') ? EcosystemSyncEvent::where('source_platform', 'os')->count() : 0,
+                'edu_synced' => Schema::hasTable('ecosystem_sync_events') ? EcosystemSyncEvent::where('source_platform', 'edu')->count() : 0,
+                'id_synced' => Schema::hasTable('hub_users') ? HubUser::count() : 0,
+                'pending_events' => Schema::hasTable('ecosystem_sync_events') ? EcosystemSyncEvent::where('status', 'pending')->count() : 0,
+                'failed_events' => Schema::hasTable('ecosystem_sync_events') ? EcosystemSyncEvent::where('status', 'failed')->count() : 0,
+                'recent_events' => Schema::hasTable('ecosystem_sync_events') ? EcosystemSyncEvent::latest()->limit(10)->get() : [],
+            ],
         ]);
     }
 

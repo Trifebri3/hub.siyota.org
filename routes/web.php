@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminStudioController;
 use App\Http\Controllers\Auth\KeycloakBffController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\DiscoveryController;
+use App\Http\Controllers\EcosystemIntegrationController;
 use App\Http\Controllers\HubController;
 use App\Http\Controllers\JoinApplicationController;
 use App\Http\Controllers\MessagingController;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 
 // Public Catalog API (synced with siyota.or.id/hub)
 Route::get('/api/public/catalog', [PublicCatalogController::class, 'index'])->name('api.public.catalog');
+Route::post('/api/ecosystem/sync', [EcosystemIntegrationController::class, 'receiveSync'])->name('api.ecosystem.sync');
 
 // OIDC BFF Authentication (Keycloak id.siyota.or.id)
 Route::get('/auth/login', [KeycloakBffController::class, 'redirect'])->name('auth.login');
@@ -55,6 +57,8 @@ Route::get('/admin/studio', [AdminStudioController::class, 'index'])->name('hub.
 Route::post('/admin/programs', [AdminStudioController::class, 'storeProgram'])->name('hub.admin.programs.store');
 Route::patch('/admin/programs/{event}/status', [AdminStudioController::class, 'toggleProgramStatus'])->name('hub.admin.programs.toggle');
 Route::patch('/admin/programs/{event}/config', [AdminStudioController::class, 'saveProgramConfig'])->name('hub.admin.programs.config');
+Route::patch('/admin/programs/{event}/integration', [EcosystemIntegrationController::class, 'saveProgramIntegration'])->name('hub.admin.programs.integration');
+Route::post('/admin/integrations/reconcile', [EcosystemIntegrationController::class, 'reconcile'])->name('hub.admin.integrations.reconcile');
 Route::post('/admin/people/bulk', [AdminStudioController::class, 'bulkPeopleAction'])->name('hub.admin.people.bulk');
 Route::patch('/admin/users/{hubUser}/access', [AdminStudioController::class, 'updateUserAccess'])->name('hub.admin.users.access');
 Route::patch('/admin/features/{key}/toggle', [AdminStudioController::class, 'toggleFeature'])->name('hub.admin.features.toggle');

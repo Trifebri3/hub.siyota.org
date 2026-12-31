@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
         $middleware->validateCsrfTokens(except: [
             'auth/backchannel-logout',
+            'api/ecosystem/sync',
         ]);
         $middleware->web(append: [
             EnsureEcosystemSessionValid::class,

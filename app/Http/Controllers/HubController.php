@@ -15,6 +15,7 @@ use App\Models\LocationPresence;
 use App\Models\RegistrationApplication;
 use App\Models\SiagaCheckin;
 use App\Models\UserJourneyItem;
+use App\Models\UserSkillsPassport;
 use App\Models\UserPreference;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -424,6 +425,20 @@ class HubController extends Controller
 
         $currentTier = collect($tiers)->filter(fn ($t) => $xpTotal >= $t['min_xp'])->last() ?? $tiers[0];
 
+        $skillsPassport = Schema::hasTable('user_skills_passports')
+            ? UserSkillsPassport::where('core_user_id', $user->core_user_id)->get()
+            : collect();
+
+        if ($skillsPassport->isEmpty()) {
+            $skillsPassport = collect([
+                ['skill_name' => 'Disaster Preparedness', 'score' => min(100, 35 + ($siagaCount * 15)), 'source_platform' => 'hub'],
+                ['skill_name' => 'Community Engagement', 'score' => min(100, 25 + ($eventsAttended * 20)), 'source_platform' => 'hub'],
+                ['skill_name' => 'Technology & Innovation', 'score' => min(100, 20 + ($journeyCount * 15)), 'source_platform' => 'os'],
+                ['skill_name' => 'Leadership', 'score' => min(100, 20 + ($missionCount * 10)), 'source_platform' => 'hub'],
+                ['skill_name' => 'Environmental Literacy', 'score' => min(100, 30 + ($missionCount * 10)), 'source_platform' => 'edu'],
+            ]);
+        }
+
         return Inertia::render('PetaPetualangan', [
             'xpSummary' => [
                 'xp' => $xpTotal,
@@ -441,6 +456,7 @@ class HubController extends Controller
                 'events_attended' => $eventsAttended,
                 'works_count' => $journeyCount,
             ],
+            'skillsPassport' => $skillsPassport->values(),
             'journeyItems' => $journeyItems,
         ]);
     }
