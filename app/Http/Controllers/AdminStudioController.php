@@ -478,11 +478,30 @@ class AdminStudioController extends Controller
             'subtitle' => ['nullable', 'string', 'max:500'],
             'cta_label' => ['required', 'string', 'max:60'],
             'cta_url' => ['required', 'string', 'max:300'],
+            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'is_active' => ['boolean'],
+        ], [
+            'image.required' => 'Gambar banner wajib diunggah.',
+            'image.image' => 'File harus berupa gambar (JPG, PNG, atau WEBP).',
+            'image.max' => 'Ukuran gambar maksimal 5 MB.',
         ]);
 
+        $file = $request->file('image');
+        $dir = public_path('uploads/banners');
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        $filename = 'banner_'.time().'_'.Str::random(8).'.'.$file->getClientOriginalExtension();
+        $file->move($dir, $filename);
+
         $banner = HubBanner::create([
-            ...$validated,
+            'badge' => $validated['badge'] ?? 'Info YOTA',
+            'title' => $validated['title'],
+            'subtitle' => $validated['subtitle'] ?? null,
+            'cta_label' => $validated['cta_label'],
+            'cta_url' => $validated['cta_url'],
+            'image_url' => '/uploads/banners/'.$filename,
+            'is_active' => $validated['is_active'] ?? true,
             'sort_order' => HubBanner::count() + 1,
         ]);
 

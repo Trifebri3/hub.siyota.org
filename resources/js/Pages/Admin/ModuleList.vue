@@ -68,8 +68,34 @@ const bannerForm = reactive({
     title: '',
     subtitle: '',
     cta_label: 'Lihat Detail',
-    target_url: '/kegiatan',
+    cta_url: '/kegiatan',
+    image: null,
 });
+
+const bannerPreview = ref('');
+const bannerDimensions = ref('');
+
+const handleBannerImage = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+        bannerForm.image = null;
+        bannerPreview.value = '';
+        bannerDimensions.value = '';
+        return;
+    }
+    bannerForm.image = file;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const src = String(e.target?.result || '');
+        bannerPreview.value = src;
+        const img = new Image();
+        img.onload = () => {
+            bannerDimensions.value = `${img.naturalWidth} x ${img.naturalHeight} px`;
+        };
+        img.src = src;
+    };
+    reader.readAsDataURL(file);
+};
 
 const missionForm = reactive({
     title: '',
@@ -117,7 +143,7 @@ const items = computed(() => {
             id: b.id,
             title: b.title,
             subtitle: b.subtitle || 'Banner Beranda',
-            meta: b.target_url || '/',
+            meta: b.cta_url || b.target_url || '/',
             status: b.is_active ? 'active' : 'inactive',
             raw: b,
         }));
@@ -180,9 +206,24 @@ const exportCsv = () => {
 
 const submitCreate = () => {
     if (props.moduleKey === 'banners') {
-        router.post('/admin/studio/banners', bannerForm, {
+        if (!bannerForm.image) return;
+        router.post('/admin/studio/banners', {
+            title: bannerForm.title,
+            subtitle: bannerForm.subtitle,
+            cta_label: bannerForm.cta_label,
+            cta_url: bannerForm.cta_url,
+            image: bannerForm.image,
+        }, {
+            forceFormData: true,
             preserveScroll: true,
-            onSuccess: () => { modalOpen.value = false; },
+            onSuccess: () => {
+                modalOpen.value = false;
+                bannerForm.title = '';
+                bannerForm.subtitle = '';
+                bannerForm.image = null;
+                bannerPreview.value = '';
+                bannerDimensions.value = '';
+            },
         });
         return;
     }
@@ -412,15 +453,43 @@ const toggleItemStatus = (item) => {
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-slate-700">Teks Tombol</label>
-                            <input v-model="bannerForm.cta_label" type="text" placeholder="Lihat Detail" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                            <label class="mb-1 block text-xs font-semibold text-slate-700">Teks Tombol *</label>
+                            <input v-model="bannerForm.cta_label" type="text" required placeholder="Lihat Detail" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-slate-700">Tautan Tujuan</label>
-                            <input v-model="bannerForm.target_url" type="text" placeholder="/kegiatan" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
+                            <label class="mb-1 block text-xs font-semibold text-slate-700">Tautan Tujuan *</label>
+                            <input v-model="bannerForm.cta_url" type="text" required placeholder="/kegiatan" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs" />
                         </div>
                     </div>
-                    <button type="submit" class="w-full rounded-xl bg-[#0f4734] py-2.5 text-xs font-semibold text-white hover:bg-[#0b3828]">{{ meta.btn }}</button>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-slate-700">Gambar Banner * (Wajib)</label>
+                        <div class="rounded-xl border border-dashed border-emerald-300 bg-emerald-50/50 p-3 space-y-2">
+                            <p class="text-[11px] font-semibold text-[#0f4734]">
+                                Ukuran Rekomendasi: <span class="font-mono">1200 x 400 px</span> (Rasio <span class="font-mono">3:1</span> Landscape) · HD: <span class="font-mono">1440 x 480 px</span>
+                            </p>
+                            <p class="text-[11px] text-slate-600">Format: JPG, PNG, atau WEBP · Maksimal 5 MB.</p>
+                            <input
+                                type="file"
+                                required
+                                accept="image/jpeg,image/png,image/webp"
+                                @change="handleBannerImage"
+                                class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-[#0f4734] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-[#0b3828]"
+                            />
+                            <div v-if="bannerPreview" class="pt-1 space-y-1">
+                                <img :src="bannerPreview" alt="Preview Banner" class="h-24 w-full rounded-lg object-cover border border-slate-200" />
+                                <p v-if="bannerDimensions" class="text-[11px] font-semibold text-slate-700">
+                                    Dimensi terdeteksi: <span class="font-mono text-[#0f4734]">{{ bannerDimensions }}</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <button
+                        type="submit"
+                        :disabled="!bannerForm.image"
+                        class="w-full rounded-xl bg-[#0f4734] py-2.5 text-xs font-semibold text-white hover:bg-[#0b3828] disabled:opacity-50"
+                    >
+                        {{ meta.btn }}
+                    </button>
                 </form>
 
                 <!-- 2. Siaga Mission Studio -->
