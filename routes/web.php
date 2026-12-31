@@ -8,8 +8,12 @@ use App\Http\Controllers\DiscoveryController;
 use App\Http\Controllers\HubController;
 use App\Http\Controllers\JoinApplicationController;
 use App\Http\Controllers\MessagingController;
+use App\Http\Controllers\PublicCatalogController;
 use App\Http\Controllers\SiagaController;
 use Illuminate\Support\Facades\Route;
+
+// Public Catalog API (synced with siyota.or.id/hub)
+Route::get('/api/public/catalog', [PublicCatalogController::class, 'index'])->name('api.public.catalog');
 
 // OIDC BFF Authentication (Keycloak id.siyota.or.id)
 Route::get('/auth/login', [KeycloakBffController::class, 'redirect'])->name('auth.login');
