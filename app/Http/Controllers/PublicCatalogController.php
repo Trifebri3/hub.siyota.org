@@ -67,6 +67,9 @@ class PublicCatalogController extends Controller
                 'category' => $meta['label'],
                 'mode' => implode(' · ', $modeParts),
                 'desc' => Str::limit(strip_tags((string) ($event->description ?: 'Kegiatan kolaborasi dan aksi nyata bersama komunitas YOTA HUB.')), 140),
+                'banner_url' => ! empty($event->banner_url)
+                    ? (str_starts_with((string) $event->banner_url, '/') ? url((string) $event->banner_url) : (string) $event->banner_url)
+                    : null,
                 'cover' => $meta['cover'],
                 'icon' => $meta['icon'],
                 'intent' => $meta['intent'],
