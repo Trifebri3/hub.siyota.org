@@ -100,13 +100,7 @@ const signOut = () => router.post('/auth/logout');
     <div v-if="!user" class="min-h-screen bg-[#F3F5F4] text-[#182B2A] flex flex-col font-sans antialiased">
         <header class="sticky top-0 z-30 h-[68px] bg-white border-b border-[#D8E0DD] px-4 sm:px-7 flex items-center justify-between gap-4">
             <Link href="/" class="flex items-center gap-2.5 shrink-0">
-                <span class="w-[39px] h-[39px] rounded-[9px] bg-[#163A35] text-white grid place-items-center">
-                    <Sprout class="w-5 h-5" />
-                </span>
-                <div>
-                    <p class="font-bold tracking-[-0.04em] text-[20px] leading-[1.1] text-[#163A35]">YOTA HUB</p>
-                    <p class="text-[9px] font-bold uppercase tracking-[0.13em] text-[#657570] mt-0.5">YOTA ADIWIDYA CENTER</p>
-                </div>
+                <img src="/images/yota-hub-logo.png" alt="YOTA Hub" class="h-8 w-auto object-contain" />
             </Link>
 
             <nav class="hidden md:flex items-center gap-6 text-[13px] font-semibold text-[#566763]">
@@ -235,13 +229,7 @@ const signOut = () => router.post('/auth/logout');
         <!-- Topbar (68px white bar) -->
         <header class="sticky top-0 z-30 h-[60px] md:h-[68px] bg-white border-b border-[#D8E0DD] px-3 sm:px-4 md:px-7 flex items-center justify-between gap-2">
             <Link href="/" class="flex items-center gap-2 sm:gap-2.5 shrink-0">
-                <span class="w-[32px] h-[32px] md:w-[39px] md:h-[39px] rounded-[9px] bg-[#163A35] text-white grid place-items-center shrink-0">
-                    <Sprout class="w-4 h-4 md:w-5 md:h-5" />
-                </span>
-                <div>
-                    <p class="font-bold tracking-[-0.05em] text-[17px] md:text-[22px] leading-[1.1] text-[#163A35] whitespace-nowrap">YOTA HUB</p>
-                    <p class="hidden sm:block text-[9px] font-bold uppercase tracking-[0.13em] text-[#657570] mt-0.5">YOTA ADIWIDYA CENTER</p>
-                </div>
+                <img src="/images/yota-hub-logo.png" alt="YOTA Hub" class="h-7 sm:h-8 w-auto object-contain" />
             </Link>
 
             <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">

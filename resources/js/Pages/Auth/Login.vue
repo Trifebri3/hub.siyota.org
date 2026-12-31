@@ -38,6 +38,20 @@ const submit = () => {
                     <p class="mt-3 text-sm leading-relaxed text-emerald-100/90">
                         Satu akun SIYOTA ID terhubung ke seluruh layanan ekosistem: YOTA HUB, YOTA EDU, dan YOTA OS.
                     </p>
+                    <div class="mt-6 flex flex-wrap items-center gap-2.5">
+                        <div class="inline-flex items-center gap-2 rounded-xl bg-white/95 px-3 py-1.5 shadow-sm">
+                            <img src="/images/yota-hub-icon.png" alt="YOTA Hub" class="h-5 w-5 object-contain" />
+                            <span class="text-xs font-bold text-[#163A35]">HUB</span>
+                        </div>
+                        <div class="inline-flex items-center gap-2 rounded-xl bg-white/95 px-3 py-1.5 shadow-sm">
+                            <img src="/images/yota-edu-icon.png" alt="YOTA Edu" class="h-5 w-5 object-contain" />
+                            <span class="text-xs font-bold text-[#0f4c81]">EDU</span>
+                        </div>
+                        <div class="inline-flex items-center gap-2 rounded-xl bg-white/95 px-3 py-1.5 shadow-sm">
+                            <img src="/images/yota-os-icon.png" alt="YOTA OS" class="h-5 w-5 object-contain" />
+                            <span class="text-xs font-bold text-[#5b21b6]">OS</span>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="mt-8 space-y-3 border-t border-white/15 pt-6 text-xs text-emerald-100/90">
