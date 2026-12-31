@@ -172,7 +172,13 @@ const studioForm = reactive({
     },
     gamification_config: { xp_completion: 100, badge_name: 'Kontributor Aktif' },
     communication_config: { auto_email: true, announcement: '' },
-    certificate_config: { enabled: true, min_attendance: 1 },
+    certificate_config: {
+        enabled: true,
+        min_attendance: 1,
+        format: 'PDF · landscape A4',
+        variables: 'Nama peserta · kegiatan · tanggal · ID · QR',
+        issuance_rule: 'Presensi lengkap / approval admin / kombinasi',
+    },
     team_access: [],
     integration: {
         os_connected: false,
@@ -216,7 +222,13 @@ const openStudio = (prog) => {
         })),
         gamification_config: { ...(prog.gamification_config || { xp_completion: 100, badge_name: 'Kontributor Aktif' }) },
         communication_config: { ...(prog.communication_config || { auto_email: true, announcement: '' }) },
-        certificate_config: { ...(prog.certificate_config || { enabled: true, min_attendance: 1 }) },
+        certificate_config: JSON.parse(JSON.stringify(prog.certificate_config || {
+            enabled: true,
+            min_attendance: 1,
+            format: 'PDF · landscape A4',
+            variables: 'Nama peserta · kegiatan · tanggal · ID · QR',
+            issuance_rule: 'Presensi lengkap / approval admin / kombinasi',
+        })),
         team_access: [...(prog.team_access || [])],
         integration: JSON.parse(JSON.stringify(prog.integration || {
             os_connected: false, os_project_id: '', os_project_name: '',
@@ -686,6 +698,73 @@ const activeFeatureCount = computed(() => props.featureToggles.filter((f) => f.i
                                 <span class="font-semibold">{{ m.t }}</span>
                                 <input type="radio" :value="m.id" v-model="studioForm.selection_mode">
                             </label>
+                        </div>
+                    </template>
+
+                    <template v-else-if="studioTab === 'reports'">
+                        <div class="grid lg:grid-cols-[1.1fr_.9fr] gap-5 items-start">
+                            <!-- Left: Credential Studio Form -->
+                            <div class="space-y-3.5 text-xs">
+                                <div>
+                                    <h3 class="text-sm font-extrabold text-[#192D28]">Credential Studio</h3>
+                                    <p class="text-[11px] text-[#64748B]">Template piagam per event, challenge atau program.</p>
+                                </div>
+                                <div class="p-4 rounded-[10px] border border-[#DCE3DF] bg-[#FAFDFB] space-y-1">
+                                    <div class="font-bold text-[#153C34]">Template piagam</div>
+                                    <div class="text-[11px] text-[#64748B]">Desain dasar A4 dengan integrasi data peserta otomatis dari SIYOTA ID / CORE.</div>
+                                </div>
+                                <label class="block space-y-1">
+                                    <span class="font-semibold text-[#192D28]">Format &amp; orientasi</span>
+                                    <select v-model="studioForm.certificate_config.format" class="w-full px-3 py-2 rounded-[8px] border border-[#DCE3DF] bg-white">
+                                        <option>PDF · landscape A4</option>
+                                        <option>PDF · portrait A4</option>
+                                        <option>PNG · 1920x1080</option>
+                                    </select>
+                                </label>
+                                <label class="block space-y-1">
+                                    <span class="font-semibold text-[#192D28]">Variabel dinamis</span>
+                                    <input v-model="studioForm.certificate_config.variables" class="w-full px-3 py-2 rounded-[8px] border border-[#DCE3DF] bg-white">
+                                </label>
+                                <label class="block space-y-1">
+                                    <span class="font-semibold text-[#192D28]">Syarat penerbitan</span>
+                                    <select v-model="studioForm.certificate_config.issuance_rule" class="w-full px-3 py-2 rounded-[8px] border border-[#DCE3DF] bg-white">
+                                        <option>Presensi lengkap / approval admin / kombinasi</option>
+                                        <option>Presensi lengkap (QR / Geotag)</option>
+                                        <option>Approval manual Admin</option>
+                                        <option>Lulus kuis &amp; tugas</option>
+                                    </select>
+                                </label>
+                                <button type="button" @click="saveStudioConfig" class="w-full py-2.5 rounded-[8px] bg-[#153C34] hover:bg-[#17644E] text-white font-semibold transition">
+                                    Simpan Template Piagam
+                                </button>
+                            </div>
+
+                            <!-- Right: Live Preview & Info -->
+                            <div class="space-y-3 text-xs">
+                                <div class="p-4 rounded-[10px] border border-[#DCE3DF] bg-[#FAFDFB] space-y-2">
+                                    <div class="flex items-center justify-between">
+                                        <strong class="text-[#153C34]">Pratinjau Piagam ({{ studioForm.certificate_config.format }})</strong>
+                                        <span class="px-2 py-0.5 rounded bg-[#E8F0EC] text-[#17644E] text-[10px] font-bold">Valid · QR</span>
+                                    </div>
+                                    <div class="rounded-[8px] border border-dashed border-[#BBD2C8] bg-white p-4 text-center space-y-1.5">
+                                        <div class="text-[10px] uppercase tracking-widest text-[#AF8950] font-bold">Yayasan Yota Wujudkan Asa</div>
+                                        <div class="text-sm font-extrabold text-[#153C34]">SERTIFIKAT PARTISIPASI</div>
+                                        <div class="text-xs font-semibold text-[#192D28]">[Nama Peserta — Sinkron SIYOTA ID]</div>
+                                        <div class="text-[11px] text-[#64748B]">Program: {{ activeProgram.title }}</div>
+                                    </div>
+                                </div>
+                                <div class="p-3.5 rounded-[10px] border border-[#DCE3DF] bg-white space-y-0.5">
+                                    <div class="font-bold text-[#192D28]">Verifikasi</div>
+                                    <div class="text-[11px] text-[#64748B]">Nomor unik · QR · status valid / dicabut</div>
+                                </div>
+                                <div class="p-3.5 rounded-[10px] border border-[#DCE3DF] bg-white space-y-0.5">
+                                    <div class="font-bold text-[#192D28]">Data CORE</div>
+                                    <div class="text-[11px] text-[#64748B]">Nama dan data event mengisi otomatis</div>
+                                </div>
+                                <button type="button" @click="studioTab = 'registration'" class="w-full py-2 rounded-[8px] border border-[#DCE3DF] hover:border-[#17644E] font-semibold">
+                                    Kembali ke event builder
+                                </button>
+                            </div>
                         </div>
                     </template>
 
