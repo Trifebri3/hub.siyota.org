@@ -47,7 +47,7 @@ const blockConnection = (id) => router.post(`/temukan/koneksi/${id}/blokir`, {},
             <!-- 2 Top Feature Cards (Matching Mockup) -->
             <div class="grid sm:grid-cols-2 gap-4">
                 <div class="rounded-2xl bg-[#E8F3EB] border border-emerald-900/10 p-5 space-y-3">
-                    <div class="h-11 w-11 rounded-xl bg-white text-[#144D29] flex items-center justify-center shadow-2xs">
+                    <div class="h-11 w-11 rounded-xl bg-white text-[#17644E] flex items-center justify-center shadow-2xs">
                         <QrCode class="w-6 h-6" />
                     </div>
                     <div>
@@ -59,9 +59,9 @@ const blockConnection = (id) => router.post(`/temukan/koneksi/${id}/blokir`, {},
                             v-model="qrInput"
                             type="text"
                             placeholder="Token QR kawan..."
-                            class="flex-1 rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs focus:border-[#144D29] focus:outline-none"
+                            class="flex-1 rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs focus:border-[#17644E] focus:outline-none"
                         />
-                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-[#144D29] text-white text-xs font-semibold shrink-0">
+                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-[#17644E] text-white text-xs font-semibold shrink-0">
                             Hubungkan
                         </button>
                     </form>
@@ -69,7 +69,7 @@ const blockConnection = (id) => router.post(`/temukan/koneksi/${id}/blokir`, {},
 
                 <div class="rounded-2xl bg-[#E8F3EB] border border-emerald-900/10 p-5 flex flex-col justify-between gap-3">
                     <div class="flex items-start justify-between">
-                        <div class="h-11 w-11 rounded-xl bg-white text-[#144D29] flex items-center justify-center shadow-2xs">
+                        <div class="h-11 w-11 rounded-xl bg-white text-[#17644E] flex items-center justify-center shadow-2xs">
                             <MapPin class="w-6 h-6" />
                         </div>
                         <button
@@ -77,7 +77,7 @@ const blockConnection = (id) => router.post(`/temukan/koneksi/${id}/blokir`, {},
                             type="button"
                             @click="toggleVisibility"
                             class="relative inline-flex h-6 w-11 items-center rounded-full transition"
-                            :class="nearbyVisible ? 'bg-[#144D29]' : 'bg-slate-300'"
+                            :class="nearbyVisible ? 'bg-[#17644E]' : 'bg-slate-300'"
                         >
                             <span
                                 class="inline-block h-4 w-4 transform rounded-full bg-white transition"
@@ -98,7 +98,7 @@ const blockConnection = (id) => router.post(`/temukan/koneksi/${id}/blokir`, {},
             <section v-if="nearbyVisible" class="rounded-2xl bg-white border border-slate-200/80 p-5 space-y-3">
                 <div class="flex items-center justify-between">
                     <h2 class="font-bold text-sm text-slate-900">Anggota di Sekitarmu (± 5 km)</h2>
-                    <span class="text-xs text-[#144D29] font-semibold">{{ nearbyPeers.length }} terlihat</span>
+                    <span class="text-xs text-[#17644E] font-semibold">{{ nearbyPeers.length }} terlihat</span>
                 </div>
 
                 <div v-if="nearbyPeers.length" class="divide-y divide-slate-100">
@@ -108,7 +108,7 @@ const blockConnection = (id) => router.post(`/temukan/koneksi/${id}/blokir`, {},
                         class="py-3 flex items-center justify-between gap-3"
                     >
                         <div class="flex items-center gap-3">
-                            <div class="h-10 w-10 rounded-full bg-[#144D29] text-white text-xs font-bold flex items-center justify-center">
+                            <div class="h-10 w-10 rounded-full bg-[#17644E] text-white text-xs font-bold flex items-center justify-center">
                                 {{ peer.full_name?.slice(0, 2).toUpperCase() }}
                             </div>
                             <div>
@@ -118,7 +118,7 @@ const blockConnection = (id) => router.post(`/temukan/koneksi/${id}/blokir`, {},
                         </div>
                         <button
                             @click="connectPeer(peer.core_user_id)"
-                            class="h-9 w-9 rounded-xl bg-[#E8F3EB] text-[#144D29] hover:bg-[#144D29] hover:text-white flex items-center justify-center transition"
+                            class="h-9 w-9 rounded-xl bg-[#E8F3EB] text-[#17644E] hover:bg-[#17644E] hover:text-white flex items-center justify-center transition"
                         >
                             <UserPlus class="w-4 h-4" />
                         </button>
@@ -143,7 +143,7 @@ const blockConnection = (id) => router.post(`/temukan/koneksi/${id}/blokir`, {},
                             <button
                                 v-if="conn.status === 'pending' && conn.is_incoming"
                                 @click="acceptConnection(conn.id)"
-                                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#144D29] text-white text-xs font-semibold"
+                                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#17644E] text-white text-xs font-semibold"
                             >
                                 <Check class="w-3.5 h-3.5" /> Terima
                             </button>
@@ -154,7 +154,7 @@ const blockConnection = (id) => router.post(`/temukan/koneksi/${id}/blokir`, {},
             </section>
 
             <div class="rounded-2xl bg-white border border-emerald-200/80 p-4 flex items-start gap-3 text-xs text-slate-600">
-                <ShieldCheck class="w-5 h-5 text-[#144D29] shrink-0" />
+                <ShieldCheck class="w-5 h-5 text-[#17644E] shrink-0" />
                 <p>Lokasi hanya dibagikan dengan izinmu, dibulatkan ke koordinat kasar (kedaluwarsa otomatis 2 jam), dan tidak pernah menampilkan lokasi rumah.</p>
             </div>
         </div>

@@ -62,14 +62,14 @@ const leaveCommunity = (id) => router.delete(`/komunitas/${id}/gabung`, { preser
                     <button
                         @click="tab = 'mine'"
                         class="px-4 py-1.5 rounded-full text-xs font-semibold transition"
-                        :class="tab === 'mine' ? 'bg-[#144D29] text-white' : 'text-slate-600'"
+                        :class="tab === 'mine' ? 'bg-[#17644E] text-white' : 'text-slate-600'"
                     >
                         Komunitas Saya
                     </button>
                     <button
                         @click="tab = 'explore'"
                         class="px-4 py-1.5 rounded-full text-xs font-semibold transition"
-                        :class="tab === 'explore' ? 'bg-[#144D29] text-white' : 'text-slate-600'"
+                        :class="tab === 'explore' ? 'bg-[#17644E] text-white' : 'text-slate-600'"
                     >
                         Jelajahi
                     </button>
@@ -81,7 +81,7 @@ const leaveCommunity = (id) => router.delete(`/komunitas/${id}/gabung`, { preser
                 <article
                     v-for="comm in displayed"
                     :key="comm.id"
-                    class="rounded-2xl bg-white border border-slate-200/80 p-4 flex items-center justify-between gap-4 hover:border-[#144D29]/40 transition"
+                    class="rounded-2xl bg-white border border-slate-200/80 p-4 flex items-center justify-between gap-4 hover:border-[#17644E]/40 transition"
                 >
                     <div class="flex items-center gap-3.5 min-w-0">
                         <div class="h-12 w-12 rounded-2xl flex items-center justify-center shrink-0" :class="pillarStyle(comm.pillar).cls">
@@ -99,9 +99,9 @@ const leaveCommunity = (id) => router.delete(`/komunitas/${id}/gabung`, { preser
                         <button
                             v-if="comm.my_status === 'active'"
                             @click="leaveCommunity(comm.id)"
-                            class="px-3 py-1.5 rounded-xl bg-emerald-50 text-[#144D29] text-xs font-bold hover:bg-rose-50 hover:text-rose-600 transition"
+                            class="px-3 py-1.5 rounded-xl bg-emerald-50 text-[#17644E] text-xs font-bold hover:bg-rose-50 hover:text-rose-600 transition"
                         >
-                            Bergabung ✓
+                            Bergabung
                         </button>
                         <button
                             v-else-if="comm.my_status === 'pending'"
@@ -113,7 +113,7 @@ const leaveCommunity = (id) => router.delete(`/komunitas/${id}/gabung`, { preser
                         <button
                             v-else
                             @click="joinCommunity(comm.id)"
-                            class="px-3.5 py-1.5 rounded-xl bg-[#144D29] text-white text-xs font-semibold hover:bg-[#0D381E] transition"
+                            class="px-3.5 py-1.5 rounded-xl bg-[#17644E] text-white text-xs font-semibold hover:bg-[#163A35] transition"
                         >
                             Gabung
                         </button>

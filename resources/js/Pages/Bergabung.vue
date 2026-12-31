@@ -51,7 +51,7 @@ const submit = () => {
                             type="button"
                             @click="form.application_type = 'volunteer'"
                             class="p-3.5 rounded-xl border text-left transition"
-                            :class="form.application_type === 'volunteer' ? 'border-[#144D29] bg-emerald-50/50' : 'border-slate-200'"
+                            :class="form.application_type === 'volunteer' ? 'border-[#17644E] bg-emerald-50/50' : 'border-slate-200'"
                         >
                             <p class="font-semibold text-sm text-slate-900">Volunteer YOTA</p>
                             <p class="text-xs text-slate-500 mt-0.5">Terlibat langsung di kegiatan & proyek.</p>
@@ -60,7 +60,7 @@ const submit = () => {
                             type="button"
                             @click="form.application_type = 'membership'"
                             class="p-3.5 rounded-xl border text-left transition"
-                            :class="form.application_type === 'membership' ? 'border-[#144D29] bg-emerald-50/50' : 'border-slate-200'"
+                            :class="form.application_type === 'membership' ? 'border-[#17644E] bg-emerald-50/50' : 'border-slate-200'"
                         >
                             <p class="font-semibold text-sm text-slate-900">Anggota YOTA</p>
                             <p class="text-xs text-slate-500 mt-0.5">Keanggotaan resmi & akses komunitas penuh.</p>
@@ -77,7 +77,7 @@ const submit = () => {
                             type="button"
                             @click="toggleSkill(skill)"
                             class="px-3 py-1.5 rounded-full text-xs font-medium transition"
-                            :class="form.skills.includes(skill) ? 'bg-[#144D29] text-white' : 'bg-[#F2F5F0] text-slate-700'"
+                            :class="form.skills.includes(skill) ? 'bg-[#17644E] text-white' : 'bg-[#F3F5F4] text-slate-700'"
                         >
                             {{ skill }}
                         </button>
@@ -91,7 +91,7 @@ const submit = () => {
                         rows="4"
                         required
                         placeholder="Ceritakan singkat kenapa kamu ingin berkontribusi bersama YOTA..."
-                        class="w-full rounded-xl border border-slate-200 p-3 text-sm focus:border-[#144D29] focus:outline-none"
+                        class="w-full rounded-xl border border-slate-200 p-3 text-sm focus:border-[#17644E] focus:outline-none"
                     />
                     <p v-if="form.errors.motivation" class="text-xs text-rose-600">{{ form.errors.motivation }}</p>
                 </div>
@@ -99,7 +99,7 @@ const submit = () => {
                 <button
                     type="submit"
                     :disabled="form.processing"
-                    class="w-full py-2.5 rounded-xl bg-[#144D29] text-white text-sm font-medium hover:bg-[#0F3B1F] transition disabled:opacity-60"
+                    class="w-full py-2.5 rounded-xl bg-[#17644E] text-white text-sm font-medium hover:bg-[#0F3B1F] transition disabled:opacity-60"
                 >
                     Kirim Pengajuan
                 </button>
@@ -117,7 +117,7 @@ const submit = () => {
                             <p class="font-semibold text-sm text-slate-900 capitalize">{{ app.application_type }}</p>
                             <p class="text-xs text-slate-500 line-clamp-1">{{ app.motivation }}</p>
                         </div>
-                        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-[#144D29] text-xs font-semibold uppercase">
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-[#17644E] text-xs font-semibold uppercase">
                             {{ app.status }}
                         </span>
                     </div>

@@ -1,12 +1,14 @@
 <?php
 
 use App\Http\Controllers\ActivityController;
+use App\Http\Controllers\AdminStudioController;
 use App\Http\Controllers\Auth\KeycloakBffController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\DiscoveryController;
 use App\Http\Controllers\HubController;
 use App\Http\Controllers\JoinApplicationController;
 use App\Http\Controllers\MessagingController;
+use App\Http\Controllers\SiagaController;
 use Illuminate\Support\Facades\Route;
 
 // OIDC BFF Authentication (Keycloak id.siyota.or.id)
@@ -16,16 +18,33 @@ Route::post('/auth/backchannel-logout', [KeycloakBffController::class, 'backchan
 Route::post('/auth/logout', [KeycloakBffController::class, 'logout'])->name('auth.logout');
 Route::post('/auth/demo-login', [KeycloakBffController::class, 'demoLogin'])->name('auth.demo-login');
 
-// 6 Menu Utama YOTA Hub
+// Menu Utama YOTA Hub V6 (Beranda, Jelajah/Kegiatan, Ruang/Komunitas, Temukan, Pesan, Saya/Profil, Siaga)
 Route::get('/', [HubController::class, 'home'])->name('hub.home');
 Route::get('/kegiatan', [HubController::class, 'activities'])->name('hub.activities');
+Route::redirect('/jelajah', '/kegiatan');
 Route::get('/komunitas', [HubController::class, 'communities'])->name('hub.communities');
+Route::redirect('/ruang', '/komunitas');
 Route::get('/temukan', [HubController::class, 'discover'])->name('hub.discover');
 Route::get('/pesan', [MessagingController::class, 'index'])->name('hub.messages');
 Route::post('/pesan/percakapan/{conversation}/kirim', [MessagingController::class, 'send'])->name('hub.messages.send');
 Route::post('/pesan/pesan/{message}/reaksi', [MessagingController::class, 'react'])->name('hub.messages.react');
 Route::post('/pesan/pesan/{message}/pin', [MessagingController::class, 'togglePin'])->name('hub.messages.pin');
 Route::get('/profil', [HubController::class, 'profile'])->name('hub.profile');
+Route::redirect('/saya', '/profil');
+
+// Siaga (Cek Harian, Tas Siaga, P3K, Rencana Rumah Privat, Quiz)
+Route::get('/siaga', [SiagaController::class, 'index'])->name('hub.siaga');
+Route::post('/siaga/checkin', [SiagaController::class, 'storeCheckin'])->name('hub.siaga.checkin');
+Route::post('/siaga/checklist', [SiagaController::class, 'saveChecklist'])->name('hub.siaga.checklist');
+Route::post('/siaga/quiz', [SiagaController::class, 'submitQuiz'])->name('hub.siaga.quiz');
+
+// Admin Studio (Banner Manager & Siaga Mission Studio)
+Route::get('/admin/studio', [AdminStudioController::class, 'index'])->name('hub.admin.studio');
+Route::post('/admin/studio/banners', [AdminStudioController::class, 'storeBanner'])->name('hub.admin.banners.store');
+Route::patch('/admin/studio/banners/{banner}/toggle', [AdminStudioController::class, 'toggleBanner'])->name('hub.admin.banners.toggle');
+Route::delete('/admin/studio/banners/{banner}', [AdminStudioController::class, 'destroyBanner'])->name('hub.admin.banners.destroy');
+Route::post('/admin/studio/missions', [AdminStudioController::class, 'storeMission'])->name('hub.admin.missions.store');
+Route::patch('/admin/studio/missions/{mission}/toggle', [AdminStudioController::class, 'toggleMission'])->name('hub.admin.missions.toggle');
 
 // Pengajuan Keanggotaan & Rekrutmen Volunteer
 Route::get('/bergabung', [JoinApplicationController::class, 'create'])->name('hub.join');

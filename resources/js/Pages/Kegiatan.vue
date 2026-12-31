@@ -57,7 +57,7 @@ const checkInEvent = (id) => router.post(`/kegiatan/${id}/checkin`, {}, { preser
                         :key="opt.key"
                         @click="filter = opt.key"
                         class="px-4 py-1.5 rounded-full text-xs font-semibold transition"
-                        :class="filter === opt.key ? 'bg-[#144D29] text-white' : 'bg-white border border-slate-200 text-slate-700'"
+                        :class="filter === opt.key ? 'bg-[#17644E] text-white' : 'bg-white border border-slate-200 text-slate-700'"
                     >
                         {{ opt.label }}
                     </button>
@@ -68,7 +68,7 @@ const checkInEvent = (id) => router.post(`/kegiatan/${id}/checkin`, {}, { preser
             <article v-if="featuredEvent" class="rounded-3xl bg-white border border-slate-200/80 overflow-hidden shadow-xs grid md:grid-cols-12">
                 <div class="md:col-span-5 relative h-52 md:h-auto">
                     <img :src="eventPhotos[0]" :alt="featuredEvent.title" class="w-full h-full object-cover" />
-                    <span class="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-white/95 text-[#144D29] text-xs font-bold shadow">
+                    <span class="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-white/95 text-[#17644E] text-xs font-bold shadow">
                         {{ featuredEvent.visibility === 'public' ? 'Terbuka · Rekomendasi' : 'Khusus Anggota' }}
                     </span>
                 </div>
@@ -78,33 +78,33 @@ const checkInEvent = (id) => router.post(`/kegiatan/${id}/checkin`, {}, { preser
                         <p class="text-sm text-slate-600">{{ featuredEvent.description }}</p>
                         <div class="flex flex-wrap gap-4 text-xs text-slate-500 pt-1">
                             <span class="inline-flex items-center gap-1.5">
-                                <CalendarDays class="w-4 h-4 text-[#144D29]" />
+                                <CalendarDays class="w-4 h-4 text-[#17644E]" />
                                 {{ new Date(featuredEvent.starts_at).toLocaleDateString('id-ID', { dateStyle: 'long' }) }}
                             </span>
                             <span class="inline-flex items-center gap-1.5">
-                                <MapPin class="w-4 h-4 text-[#144D29]" />
+                                <MapPin class="w-4 h-4 text-[#17644E]" />
                                 {{ featuredEvent.location_name }}
                             </span>
                         </div>
                     </div>
 
                     <div v-if="user" class="flex flex-wrap items-center gap-2">
-                        <span v-if="featuredEvent.my_status === 'attended'" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-50 text-[#144D29] text-xs font-bold">
+                        <span v-if="featuredEvent.my_status === 'attended'" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-50 text-[#17644E] text-xs font-bold">
                             <CheckCircle2 class="w-4 h-4" /> Presensi Tercatat di Perjalanan Saya
                         </span>
                         <template v-else-if="featuredEvent.my_status === 'registered' || featuredEvent.my_status === 'confirmed'">
-                            <button @click="checkInEvent(featuredEvent.id)" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#144D29] text-white text-xs font-bold">
+                            <button @click="checkInEvent(featuredEvent.id)" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#17644E] text-white text-xs font-bold">
                                 <QrCode class="w-4 h-4" /> Presensi QR Check-in
                             </button>
                             <button @click="cancelEvent(featuredEvent.id)" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600">
                                 Batalkan
                             </button>
                         </template>
-                        <button v-else @click="registerEvent(featuredEvent.id)" class="px-6 py-2.5 rounded-xl bg-[#144D29] text-white text-sm font-bold hover:bg-[#0D381E] transition">
+                        <button v-else @click="registerEvent(featuredEvent.id)" class="px-6 py-2.5 rounded-xl bg-[#17644E] text-white text-sm font-bold hover:bg-[#163A35] transition">
                             Daftar Sekarang →
                         </button>
                     </div>
-                    <a v-else href="/auth/login" class="self-start px-6 py-2.5 rounded-xl bg-[#144D29] text-white text-sm font-bold">
+                    <a v-else href="/auth/login" class="self-start px-6 py-2.5 rounded-xl bg-[#17644E] text-white text-sm font-bold">
                         Masuk Google untuk Daftar
                     </a>
                 </div>
@@ -128,7 +128,7 @@ const checkInEvent = (id) => router.post(`/kegiatan/${id}/checkin`, {}, { preser
                             <div class="min-w-0 space-y-1">
                                 <span
                                     class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold"
-                                    :class="event.visibility === 'public' ? 'bg-emerald-50 text-[#144D29]' : 'bg-amber-50 text-amber-800'"
+                                    :class="event.visibility === 'public' ? 'bg-emerald-50 text-[#17644E]' : 'bg-amber-50 text-amber-800'"
                                 >
                                     {{ event.visibility === 'public' ? 'Umum' : 'Anggota' }}
                                 </span>
@@ -138,16 +138,16 @@ const checkInEvent = (id) => router.post(`/kegiatan/${id}/checkin`, {}, { preser
                         </div>
 
                         <div v-if="user" class="flex items-center gap-2 pt-2 border-t border-slate-100">
-                            <span v-if="event.my_status === 'attended'" class="text-xs font-bold text-[#144D29]">✓ Hadir</span>
+                            <span v-if="event.my_status === 'attended'" class="text-xs font-bold text-[#17644E]">Hadir</span>
                             <template v-else-if="event.my_status === 'registered' || event.my_status === 'confirmed'">
-                                <button @click="checkInEvent(event.id)" class="flex-1 py-2 rounded-xl bg-[#144D29] text-white text-xs font-semibold">
+                                <button @click="checkInEvent(event.id)" class="flex-1 py-2 rounded-xl bg-[#17644E] text-white text-xs font-semibold">
                                     Presensi QR
                                 </button>
                                 <button @click="cancelEvent(event.id)" class="px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-600">
                                     Batal
                                 </button>
                             </template>
-                            <button v-else @click="registerEvent(event.id)" class="w-full py-2 rounded-xl bg-[#144D29] text-white text-xs font-semibold hover:bg-[#0D381E] transition">
+                            <button v-else @click="registerEvent(event.id)" class="w-full py-2 rounded-xl bg-[#17644E] text-white text-xs font-semibold hover:bg-[#163A35] transition">
                                 Daftar Kegiatan
                             </button>
                         </div>

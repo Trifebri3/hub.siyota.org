@@ -7,13 +7,18 @@ use App\Models\CommunityMember;
 use App\Models\Connection;
 use App\Models\Event;
 use App\Models\EventRegistration;
+use App\Models\HubBanner;
+use App\Models\HubMission;
+use App\Models\HubMissionCompletion;
 use App\Models\HubUser;
 use App\Models\LocationPresence;
 use App\Models\RegistrationApplication;
+use App\Models\SiagaCheckin;
 use App\Models\UserJourneyItem;
 use App\Models\UserPreference;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -23,6 +28,30 @@ class HubController extends Controller
     {
         $user = $request->user();
 
+        $banners = Schema::hasTable('hub_banners')
+            ? HubBanner::where('is_active', true)->orderBy('sort_order')->get()
+            : collect();
+
+        $missions = Schema::hasTable('hub_missions')
+            ? HubMission::where('is_active', true)->get()
+            : collect();
+
+        $completedMissionIds = ($user && Schema::hasTable('hub_mission_completions'))
+            ? HubMissionCompletion::where('hub_user_id', $user->id)
+                ->where('completed_date', now()->toDateString())
+                ->pluck('mission_id')
+                ->all()
+            : [];
+
+        $todaySiaga = ($user && Schema::hasTable('siaga_checkins'))
+            ? SiagaCheckin::where('hub_user_id', $user->id)
+                ->where('checkin_date', now()->toDateString())
+                ->first()
+            : null;
+
+        $journeyCount = $user ? UserJourneyItem::where('core_user_id', $user->core_user_id)->count() : 0;
+        $xpTotal = ($journeyCount * 50) + (count($completedMissionIds) * 25);
+
         return Inertia::render('Beranda', [
             'upcomingEvents' => Event::where('status', 'published')
                 ->orderBy('starts_at')
@@ -31,6 +60,17 @@ class HubController extends Controller
             'featuredCommunities' => Community::where('status', 'active')
                 ->limit(4)
                 ->get(),
+            'banners' => $banners,
+            'missions' => $missions->map(fn ($m) => [
+                ...$m->toArray(),
+                'completed_today' => in_array($m->id, $completedMissionIds, true),
+            ]),
+            'todaySiaga' => $todaySiaga,
+            'xpSummary' => [
+                'xp' => $xpTotal,
+                'level' => max(1, (int) floor($xpTotal / 150) + 1),
+                'next_level_xp' => ((int) floor($xpTotal / 150) + 1) * 150,
+            ],
             'ecosystemApps' => [
                 ['code' => 'hub', 'name' => 'YOTA Hub', 'desc' => 'Profil & komunitas', 'url' => config('yota.apps.hub')],
                 ['code' => 'edu', 'name' => 'YOTA Edu', 'desc' => 'Kelas & sertifikat', 'url' => config('yota.apps.edu')],
@@ -40,7 +80,7 @@ class HubController extends Controller
             'stats' => [
                 'activeEvents' => Event::where('status', 'published')->count(),
                 'communities' => Community::where('status', 'active')->count(),
-                'journeyCount' => $user ? UserJourneyItem::where('core_user_id', $user->core_user_id)->count() : 0,
+                'journeyCount' => $journeyCount,
             ],
             'latestApplication' => $user
                 ? RegistrationApplication::where('core_user_id', $user->core_user_id)->latest()->first()
