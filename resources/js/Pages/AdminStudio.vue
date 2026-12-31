@@ -305,7 +305,21 @@ const runBulk = (action) => {
 };
 
 const updateUserRole = (u, role) => {
-    router.patch(`/admin/users/${u.id}/access`, { role, admin_permissions: u.admin_permissions }, { preserveScroll: true });
+    router.patch(`/admin/users/${u.id}/access`, {
+        role,
+        admin_permissions: u.admin_permissions,
+        assigned_program_ids: u.assigned_program_ids || [],
+    }, { preserveScroll: true });
+};
+
+const toggleUserPermission = (u, perm) => {
+    const current = Array.isArray(u.admin_permissions) ? [...u.admin_permissions] : ['overview', 'programs', 'people', 'content', 'analytics'];
+    const next = current.includes(perm) ? current.filter((x) => x !== perm) : [...current, perm];
+    router.patch(`/admin/users/${u.id}/access`, {
+        role: u.role,
+        admin_permissions: next,
+        assigned_program_ids: u.assigned_program_ids || [],
+    }, { preserveScroll: true });
 };
 
 const openStudioTab = (tab) => {
@@ -358,6 +372,20 @@ const activeFeatureCount = computed(() => props.featureToggles.filter((f) => f.i
 
         <!-- 1. OVERVIEW -->
         <template v-if="activeMenu === 'overview'">
+            <div
+                class="rounded-[10px] border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+                :class="workspacePreview === 'super_admin' ? 'bg-[#153C34] text-white border-[#153C34]' : 'bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]'"
+            >
+                <span>
+                    <strong>{{ workspacePreview === 'super_admin' ? 'Super Admin Workspace' : 'Admin Workspace (Terbatas)' }}</strong>
+                    — {{ workspacePreview === 'super_admin'
+                        ? 'Kontrol penuh seluruh ekosistem: 8 modul, Access Control, Integration Center, Global Feature Control & Audit Trail.'
+                        : 'Mengelola program, seleksi peserta, konten, dan analitik sesuai izin yang diberikan Super Admin.' }}
+                </span>
+                <span class="px-2 py-0.5 rounded font-bold text-[10px]" :class="workspacePreview === 'super_admin' ? 'bg-white/15 text-[#E7D3A8]' : 'bg-[#FEF3C7] text-[#92400E]'">
+                    {{ workspacePreview === 'super_admin' ? 'GLOBAL ACCESS' : 'SCOPED ACCESS' }}
+                </span>
+            </div>
             <div class="flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
@@ -1281,27 +1309,44 @@ const activeFeatureCount = computed(() => props.featureToggles.filter((f) => f.i
             </div>
         </template>
 
-        <!-- 7. ACCESS CONTROL -->
+        <!-- 7. ACCESS CONTROL (KHUSUS SUPER ADMIN) -->
         <template v-if="activeMenu === 'access'">
             <div>
-                <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Access Control / Otorisasi</div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Access Control / Otorisasi Super Admin</div>
                 <h1 class="text-xl font-extrabold text-[#192D28]">Admin, Role &amp; Permission</h1>
+                <p class="text-xs text-[#64748B]">Tentukan role dan modul yang boleh diakses setiap Admin. Perubahan langsung berlaku di backend.</p>
             </div>
             <div class="bg-white border border-[#DCE3DF] rounded-[10px] overflow-x-auto">
                 <table class="w-full text-left text-xs">
                     <thead class="bg-[#F8FAF9] text-[#64748B] uppercase text-[10.5px] border-b border-[#DCE3DF]">
-                        <tr><th class="px-4 py-2.5">Pengguna</th><th class="px-4 py-2.5">Domisili</th><th class="px-4 py-2.5">Role</th></tr>
+                        <tr><th class="px-4 py-2.5">Pengguna</th><th class="px-4 py-2.5">Role</th><th class="px-4 py-2.5">Izin Modul Admin</th></tr>
                     </thead>
                     <tbody class="divide-y divide-[#EEF2F0]">
                         <tr v-for="u in hubUsers" :key="u.id">
-                            <td class="px-4 py-2.5"><div class="font-bold">{{ u.full_name }}</div><div class="text-[11px] text-[#64748B]">{{ u.email }}</div></td>
-                            <td class="px-4 py-2.5">{{ u.region }}</td>
+                            <td class="px-4 py-2.5">
+                                <div class="font-bold">{{ u.full_name }}</div>
+                                <div class="text-[11px] text-[#64748B]">{{ u.email }} · {{ u.region }}</div>
+                            </td>
                             <td class="px-4 py-2.5">
                                 <select :value="u.role" @change="updateUserRole(u, $event.target.value)" class="px-2.5 py-1 rounded border border-[#DCE3DF] text-xs font-semibold">
                                     <option value="member">User (Member)</option>
                                     <option value="admin">Admin</option>
                                     <option value="super_admin">Super Admin</option>
                                 </select>
+                            </td>
+                            <td class="px-4 py-2.5">
+                                <span v-if="u.role === 'super_admin'" class="px-2 py-0.5 rounded bg-[#F7F3EA] text-[#8A6732] font-bold text-[10.5px]">Seluruh 8 Modul (Global)</span>
+                                <span v-else-if="u.role === 'member'" class="text-[11px] text-[#64748B]">Akses peserta biasa</span>
+                                <div v-else class="flex flex-wrap gap-1.5">
+                                    <label
+                                        v-for="perm in ['overview', 'programs', 'people', 'experience', 'content', 'analytics']"
+                                        :key="perm"
+                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[#DCE3DF] bg-[#FAFDFB] text-[10.5px] cursor-pointer"
+                                    >
+                                        <input type="checkbox" :checked="(u.admin_permissions || []).includes(perm)" @change="toggleUserPermission(u, perm)" class="accent-[#17644E]">
+                                        <span>{{ perm }}</span>
+                                    </label>
+                                </div>
                             </td>
                         </tr>
                     </tbody>

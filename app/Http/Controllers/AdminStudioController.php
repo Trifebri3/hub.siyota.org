@@ -71,6 +71,11 @@ class AdminStudioController extends Controller
         }
 
         $events = Schema::hasTable('events') ? Event::latest()->get() : collect();
+        $assignedIds = is_array($user->assigned_program_ids) ? $user->assigned_program_ids : [];
+        if (! $user->isSuperAdmin() && count($assignedIds) > 0) {
+            $events = $events->whereIn('id', $assignedIds);
+        }
+
         $configs = Schema::hasTable('hub_program_configs')
             ? HubProgramConfig::all()->keyBy('event_id')
             : collect();
@@ -139,7 +144,7 @@ class AdminStudioController extends Controller
             ])
             : collect();
 
-        $hubUsers = Schema::hasTable('hub_users')
+        $hubUsers = ($user->isSuperAdmin() && Schema::hasTable('hub_users'))
             ? HubUser::latest()->limit(60)->get()->map(fn (HubUser $u) => [
                 'id' => $u->id,
                 'yota_id' => $u->yota_id,
@@ -148,6 +153,7 @@ class AdminStudioController extends Controller
                 'region' => $u->region ?? '-',
                 'role' => $u->isSuperAdmin() ? 'super_admin' : ($u->role ?? 'member'),
                 'admin_permissions' => $u->admin_permissions ?? ['overview', 'programs', 'people', 'content', 'analytics'],
+                'assigned_program_ids' => $u->assigned_program_ids ?? [],
                 'account_status' => $u->account_status ?? 'active',
             ])
             : collect();
@@ -182,18 +188,18 @@ class AdminStudioController extends Controller
             'hubUsers' => $hubUsers,
             'banners' => Schema::hasTable('hub_banners') ? HubBanner::orderBy('sort_order')->get() : [],
             'missions' => Schema::hasTable('hub_missions') ? HubMission::latest()->get() : [],
-            'featureToggles' => $featureToggles,
+            'featureToggles' => $user->isSuperAdmin() ? $featureToggles : [],
             'registrationsList' => $registrationsList,
             'reports' => Schema::hasTable('reports') ? Report::latest()->limit(30)->get() : [],
-            'auditLogs' => Schema::hasTable('hub_audit_logs') ? HubAuditLog::latest('created_at')->limit(25)->get() : [],
-            'ecosystemStats' => [
+            'auditLogs' => ($user->isSuperAdmin() && Schema::hasTable('hub_audit_logs')) ? HubAuditLog::latest('created_at')->limit(25)->get() : [],
+            'ecosystemStats' => $user->isSuperAdmin() ? [
                 'os_synced' => Schema::hasTable('ecosystem_sync_events') ? EcosystemSyncEvent::where('source_platform', 'os')->count() : 0,
                 'edu_synced' => Schema::hasTable('ecosystem_sync_events') ? EcosystemSyncEvent::where('source_platform', 'edu')->count() : 0,
                 'id_synced' => Schema::hasTable('hub_users') ? HubUser::count() : 0,
                 'pending_events' => Schema::hasTable('ecosystem_sync_events') ? EcosystemSyncEvent::where('status', 'pending')->count() : 0,
                 'failed_events' => Schema::hasTable('ecosystem_sync_events') ? EcosystemSyncEvent::where('status', 'failed')->count() : 0,
                 'recent_events' => Schema::hasTable('ecosystem_sync_events') ? EcosystemSyncEvent::latest()->limit(10)->get() : [],
-            ],
+            ] : ['os_synced' => 0, 'edu_synced' => 0, 'id_synced' => 0, 'pending_events' => 0, 'failed_events' => 0, 'recent_events' => []],
         ]);
     }
 
@@ -323,11 +329,13 @@ class AdminStudioController extends Controller
         $validated = $request->validate([
             'role' => ['required', 'in:member,admin,super_admin'],
             'admin_permissions' => ['nullable', 'array'],
+            'assigned_program_ids' => ['nullable', 'array'],
         ]);
 
         $hubUser->update([
             'role' => $validated['role'],
             'admin_permissions' => $validated['admin_permissions'] ?? ['overview', 'programs', 'people', 'content', 'analytics'],
+            'assigned_program_ids' => $validated['assigned_program_ids'] ?? [],
         ]);
 
         $this->logAudit($actor, "Mengubah role {$hubUser->email} menjadi {$validated['role']}", 'hub_user', (string) $hubUser->id);
