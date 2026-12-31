@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -92,7 +93,21 @@ class KeycloakBffController extends Controller
             'email' => ['required', 'email', 'max:190'],
             'phone' => ['nullable', 'string', 'max:30'],
             'region' => ['nullable', 'string', 'max:120'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => [
+                'required',
+                'string',
+                'confirmed',
+                PasswordRule::min(8)->mixedCase()->numbers()->symbols(),
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $lower = strtolower((string) $value);
+                    foreach (['password', '123456', 'qwerty', 'admin123', 'siyota'] as $weak) {
+                        if (str_contains($lower, $weak)) {
+                            $fail('Kata sandi terlalu mudah ditebak. Hindari kata umum seperti password, 123456, atau qwerty.');
+                            return;
+                        }
+                    }
+                },
+            ],
         ], [
             'full_name.required' => 'Nama lengkap wajib diisi.',
             'full_name.min' => 'Nama lengkap minimal 3 karakter.',
@@ -100,6 +115,9 @@ class KeycloakBffController extends Controller
             'email.email' => 'Format email tidak valid.',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
+            'password.mixed' => 'Kata sandi wajib mengandung huruf kapital dan huruf kecil.',
+            'password.numbers' => 'Kata sandi wajib mengandung minimal 1 angka.',
+            'password.symbols' => 'Kata sandi wajib mengandung minimal 1 simbol (contoh: @, #, !, $, _).',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ]);
 
@@ -205,12 +223,15 @@ class KeycloakBffController extends Controller
         $validated = $request->validate([
             'token' => ['required', 'string'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'confirmed', PasswordRule::min(8)->mixedCase()->numbers()->symbols()],
         ], [
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'password.required' => 'Kata sandi baru wajib diisi.',
             'password.min' => 'Kata sandi baru minimal 8 karakter.',
+            'password.mixed' => 'Kata sandi wajib mengandung huruf kapital dan huruf kecil.',
+            'password.numbers' => 'Kata sandi wajib mengandung minimal 1 angka.',
+            'password.symbols' => 'Kata sandi wajib mengandung minimal 1 simbol.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ]);
 
