@@ -33,6 +33,17 @@ const allSources = computed(() => [
 const canWriteBerita = computed(() => allSources.value.length > 0);
 const editingId = ref(null);
 const collabSearch = ref('');
+const bannerPreview = ref('');
+
+const onBannerSelected = (event) => {
+    const file = event.target?.files?.[0];
+    form.banner = file || null;
+    if (file) {
+        bannerPreview.value = URL.createObjectURL(file);
+    } else {
+        bannerPreview.value = '';
+    }
+};
 
 const form = useForm({
     kind: canWriteBerita.value ? 'berita' : 'opini',
@@ -87,12 +98,14 @@ const startEdit = (pub) => {
         references: pub.scientific_sections?.references || '',
     };
     form.banner = null;
+    bannerPreview.value = pub.banner_url || '';
     form.co_author_ids = (pub.co_authors || []).map((c) => c.id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
 const resetForm = () => {
     editingId.value = null;
+    bannerPreview.value = '';
     form.reset();
     form.kind = canWriteBerita.value ? 'berita' : 'opini';
     form.source_key = canWriteBerita.value ? allSources.value[0].key : '';
@@ -259,8 +272,11 @@ const statusMap = {
                         <p v-if="form.errors.title" class="text-xs text-rose-600 mt-1">{{ form.errors.title }}</p>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Banner Gambar (Opsional, max 2MB)</label>
-                        <input type="file" accept="image/*" @change="form.banner = $event.target.files[0]" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-[#144D29] file:text-[#BEF264] file:font-bold" />
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Banner Gambar (Opsional, 16:9 · 1600×900 px, max 2MB)</label>
+                        <input type="file" accept="image/*" @change="onBannerSelected" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-[#144D29] file:text-[#BEF264] file:font-bold" />
+                        <div v-if="bannerPreview" class="mt-3 rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 aspect-[16/9] max-h-44">
+                            <img :src="bannerPreview" alt="Preview Banner" class="w-full h-full object-cover" />
+                        </div>
                     </div>
                 </div>
 
