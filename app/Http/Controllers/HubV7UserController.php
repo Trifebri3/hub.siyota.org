@@ -96,9 +96,9 @@ class HubV7UserController extends Controller
         $user = $request->user();
         abort_unless($user !== null, 401);
 
-        $registrations = Schema::hasTable('event_registrations')
+        $registrations = (Schema::hasTable('event_registrations') && ! empty($user->core_user_id))
             ? EventRegistration::with('event')
-                ->where('hub_user_id', $user->id)
+                ->where('core_user_id', $user->core_user_id)
                 ->latest()
                 ->get()
             : collect();
