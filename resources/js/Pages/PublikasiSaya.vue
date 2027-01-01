@@ -35,6 +35,20 @@ const canWriteBerita = computed(() => allSources.value.length > 0);
 const editingId = ref(null);
 const collabSearch = ref('');
 const bannerPreview = ref('');
+const activeFolder = ref('all');
+
+const folderCounts = computed(() => ({
+    all: props.publications.length,
+    draft: props.publications.filter((p) => p.status === 'draft').length,
+    pending_review: props.publications.filter((p) => p.status === 'pending_review').length,
+    needs_revision: props.publications.filter((p) => p.status === 'needs_revision').length,
+    approved: props.publications.filter((p) => p.status === 'approved').length,
+}));
+
+const filteredPublications = computed(() => {
+    if (activeFolder.value === 'all') return props.publications;
+    return props.publications.filter((p) => p.status === activeFolder.value);
+});
 
 const onBannerSelected = (event) => {
     const file = event.target?.files?.[0];
@@ -115,15 +129,19 @@ const resetForm = () => {
 
 const submitForm = (actionMode) => {
     form.action = actionMode;
+    const onDone = () => {
+        activeFolder.value = actionMode === 'draft' ? 'draft' : 'pending_review';
+        resetForm();
+    };
     if (editingId.value) {
         form.transform((data) => ({ ...data, _method: 'put' })).post(`/publikasi-saya/${editingId.value}`, {
             forceFormData: true,
-            onSuccess: () => resetForm(),
+            onSuccess: onDone,
         });
     } else {
         form.post('/publikasi-saya', {
             forceFormData: true,
-            onSuccess: () => resetForm(),
+            onSuccess: onDone,
         });
     }
 };
@@ -363,14 +381,29 @@ const statusMap = {
                 </div>
             </div>
 
-            <!-- Daftar Tulisan Saya & Kolaborasi -->
+            <!-- Daftar Tulisan Saya & Kolaborasi (Folder Status) -->
             <div class="space-y-4">
-                <h2 class="text-base font-extrabold text-[#0D381E]">Naskah Saya &amp; Kolaborasi ({{ publications.length }})</h2>
-                <div v-if="publications.length === 0" class="rounded-3xl bg-white border border-slate-200 p-8 text-center text-xs text-slate-500">
-                    Belum ada naskah. Mulai tulis berita kegiatan/project atau artikel opini di atas.
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h2 class="text-base font-extrabold text-[#0D381E]">Naskah Saya &amp; Kolaborasi ({{ publications.length }})</h2>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button v-for="tab in [
+                            { key: 'all', label: 'Semua' },
+                            { key: 'draft', label: 'Folder Draf' },
+                            { key: 'pending_review', label: 'Menunggu Review' },
+                            { key: 'needs_revision', label: 'Perlu Revisi' },
+                            { key: 'approved', label: 'Terbit' },
+                        ]" :key="tab.key" type="button" @click="activeFolder = tab.key"
+                            :class="activeFolder === tab.key ? 'bg-[#144D29] text-[#BEF264] border-[#144D29]' : 'bg-white text-slate-600 border-slate-200 hover:border-[#144D29]'"
+                            class="px-3 py-1.5 rounded-full border text-[11px] font-bold transition">
+                            {{ tab.label }} ({{ folderCounts[tab.key] }})
+                        </button>
+                    </div>
+                </div>
+                <div v-if="filteredPublications.length === 0" class="rounded-3xl bg-white border border-slate-200 p-8 text-center text-xs text-slate-500">
+                    Belum ada naskah di folder ini.
                 </div>
 
-                <div v-for="pub in publications" :key="pub.id" class="rounded-3xl bg-white border border-slate-200/80 p-5 shadow-xs space-y-3">
+                <div v-for="pub in filteredPublications" :key="pub.id" class="rounded-3xl bg-white border border-slate-200/80 p-5 shadow-xs space-y-3">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div class="space-y-1">
                             <div class="flex flex-wrap items-center gap-2">
