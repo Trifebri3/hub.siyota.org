@@ -236,6 +236,41 @@ class HubPublicationController extends Controller
             ->with('success', 'Naskah berhasil dihapus.');
     }
 
+    public function postComment(Request $request, HubPublication $publication): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user, 401);
+        abort_unless($this->canEdit($publication, $user), 403);
+
+        $validated = $request->validate([
+            'message' => 'required|string|max:1500',
+        ]);
+
+        $entry = [
+            'sender' => $user->full_name ?: $publication->author_name,
+            'role' => 'author',
+            'action' => 'comment',
+            'message' => $validated['message'],
+            'at' => now()->format('d M Y H:i'),
+        ];
+
+        $logs = is_array($publication->revision_logs) ? $publication->revision_logs : [];
+        $logs[] = $entry;
+        $publication->update(['revision_logs' => $logs]);
+
+        $publicUrl = rtrim((string) config('yota.apps.public', 'https://siyota.or.id'), '/');
+        $syncKey = (string) env('ECOSYSTEM_SYNC_KEY', 'siyota-ecosystem-sync');
+        try {
+            Http::timeout(6)
+                ->withHeaders(['X-Ecosystem-Key' => $syncKey])
+                ->post("{$publicUrl}/api/ecosystem/hub-publications/{$publication->id}/comment", $entry);
+        } catch (\Throwable) {
+        }
+
+        return redirect()->route('hub.publications.index')
+            ->with('success', 'Pesan terkirim ke Reviewer OMC.');
+    }
+
     public function uploadImage(Request $request): JsonResponse
     {
         $user = $request->user();

@@ -74,6 +74,7 @@ Route::post('/publikasi-saya/upload-image', [HubPublicationController::class, 'u
 Route::put('/publikasi-saya/{publication}', [HubPublicationController::class, 'update'])->name('hub.publications.update');
 Route::delete('/publikasi-saya/{publication}', [HubPublicationController::class, 'destroy'])->name('hub.publications.destroy');
 Route::post('/publikasi-saya/{publication}/submit', [HubPublicationController::class, 'submitForReview'])->name('hub.publications.submit');
+Route::post('/publikasi-saya/{publication}/comment', [HubPublicationController::class, 'postComment'])->name('hub.publications.comment');
 Route::get('/peta-petualangan', [HubController::class, 'adventureMap'])->name('hub.adventure-map');
 Route::get('/tiket-saya', [HubController::class, 'tickets'])->name('hub.tickets');
 

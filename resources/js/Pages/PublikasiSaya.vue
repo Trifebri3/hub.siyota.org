@@ -158,6 +158,18 @@ const deletePublication = (id) => {
     }
 };
 
+const chatDrafts = ref({});
+const sendChatMessage = (id) => {
+    const msg = (chatDrafts.value[id] || '').trim();
+    if (!msg) return;
+    router.post(`/publikasi-saya/${id}/comment`, { message: msg }, {
+        preserveScroll: true,
+        onSuccess: () => {
+            chatDrafts.value[id] = '';
+        },
+    });
+};
+
 const wrapTag = (tag) => {
     if (tag === 'h2') form.content += '\n<h2>Sub Judul</h2>\n';
     else if (tag === 'b') form.content += ' <strong>teks tebal</strong> ';
@@ -465,7 +477,7 @@ const statusMap = {
                         </div>
                     </div>
 
-                    <div v-if="pub.revision_logs?.length || pub.reviewer_notes" class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2.5">
+                    <div v-if="pub.status !== 'draft' || pub.revision_logs?.length || pub.reviewer_notes" class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2.5">
                         <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Riwayat Chat &amp; Revisi dengan OMC</p>
                         <div v-if="pub.revision_logs?.length" class="space-y-2 max-h-48 overflow-y-auto pr-1">
                             <div v-for="(log, idx) in pub.revision_logs" :key="idx"
@@ -485,6 +497,17 @@ const statusMap = {
                             <AlertCircle class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                             <div><strong>Catatan Reviewer OMC ({{ pub.reviewed_by || 'OMC' }}):</strong> {{ pub.reviewer_notes }}</div>
                         </div>
+                        <p v-else class="text-[11px] text-slate-500 italic">
+                            Menunggu tanggapan Reviewer OMC. Anda dapat mengirim pesan atau klarifikasi di bawah ini.
+                        </p>
+
+                        <form @submit.prevent="sendChatMessage(pub.id)" class="flex gap-2 pt-1">
+                            <input v-model="chatDrafts[pub.id]" type="text" placeholder="Tulis pesan / balasan revisi ke OMC..."
+                                   class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs focus:border-[#144D29] outline-none" />
+                            <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-[#144D29] text-[#BEF264] text-[11px] font-bold hover:bg-[#0D381E] shrink-0">
+                                Kirim
+                            </button>
+                        </form>
                     </div>
                 </div>
             </div>
