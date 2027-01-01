@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\HubMissionCompletion;
 use App\Models\SiagaCheckin;
 use App\Models\UserJourneyItem;
+use App\Services\HubRbacService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
@@ -31,6 +32,10 @@ class HandleInertiaRequests extends Middleware
             $xpTotal = ($journeyCount * 50) + ($missionCount * 25) + ($siagaCount * 15);
         }
 
+        $rbac = app(HubRbacService::class);
+        $workspaceMode = $user ? $rbac->currentMode($user, $request) : 'user';
+        $inUserMode = $workspaceMode === 'user';
+
         return [
             ...parent::share($request),
             'auth' => [
@@ -44,8 +49,11 @@ class HandleInertiaRequests extends Middleware
                     'role' => $user->isSuperAdmin()
                         ? 'super_admin'
                         : ($user->isAdmin() ? ($user->role ?: 'admin') : ($user->role ?? 'member')),
-                    'is_admin' => $user->isAdmin(),
-                    'is_super_admin' => $user->isSuperAdmin(),
+                    'workspace_mode' => $workspaceMode,
+                    'can_switch_workspace' => $user->isAdmin() || $user->isSuperAdmin(),
+                    'is_admin' => ! $inUserMode && $user->isAdmin(),
+                    'is_super_admin' => ! $inUserMode && $user->isSuperAdmin(),
+                    'allowed_folder_ids' => $inUserMode ? [] : $rbac->allowedFolderIds($user, $request),
                     'admin_permissions' => $user->isSuperAdmin()
                         ? ['overview', 'programs', 'people', 'experience', 'content', 'analytics', 'access', 'system']
                         : ($user->admin_permissions ?? ['overview', 'programs', 'people', 'content', 'analytics']),

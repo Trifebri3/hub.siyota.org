@@ -7,6 +7,8 @@ use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\DiscoveryController;
 use App\Http\Controllers\EcosystemIntegrationController;
 use App\Http\Controllers\HubController;
+use App\Http\Controllers\HubV7AdminController;
+use App\Http\Controllers\HubV7UserController;
 use App\Http\Controllers\JoinApplicationController;
 use App\Http\Controllers\MessagingController;
 use App\Http\Controllers\PublicCatalogController;
@@ -126,3 +128,39 @@ Route::post('/temukan/koneksi', [DiscoveryController::class, 'connect'])->name('
 Route::post('/temukan/koneksi/{connection}/terima', [DiscoveryController::class, 'accept'])->name('hub.discover.accept');
 Route::post('/temukan/koneksi/{connection}/blokir', [DiscoveryController::class, 'block'])->name('hub.discover.block');
 Route::post('/temukan/laporkan', [DiscoveryController::class, 'report'])->name('hub.discover.report');
+
+// YOTA HUB V7 — Workspace Switch, User Experience Flows, Admin Wizard, Checkpoint Scanner & Super Admin
+Route::middleware('auth')->group(function (): void {
+    Route::post('/workspace/switch-mode', [HubV7UserController::class, 'switchMode'])->name('hub.workspace.switch');
+    Route::get('/onboarding', [HubV7UserController::class, 'onboarding'])->name('hub.onboarding');
+    Route::post('/onboarding', [HubV7UserController::class, 'saveOnboarding'])->name('hub.onboarding.save');
+    Route::get('/aktivitas', [HubV7UserController::class, 'activities'])->name('hub.activities.mine');
+    Route::get('/kredensial', [HubV7UserController::class, 'credentials'])->name('hub.credentials');
+    Route::get('/challenge', [HubV7UserController::class, 'challenges'])->name('hub.challenges');
+    Route::post('/challenge/{challengeId}/submit', [HubV7UserController::class, 'submitChallenge'])->name('hub.challenges.submit');
+    Route::get('/ide/{slug}', [HubV7UserController::class, 'ideaRoom'])->name('hub.ideas.show');
+    Route::post('/ide/{ideaId}/join', [HubV7UserController::class, 'requestJoinIdea'])->name('hub.ideas.join');
+    Route::post('/ide/{ideaId}/progress', [HubV7UserController::class, 'postIdeaProgress'])->name('hub.ideas.progress');
+    Route::post('/ide/{ideaId}/official-collaborator', [HubV7UserController::class, 'requestOfficialCollaborator'])->name('hub.ideas.official');
+    Route::get('/rewards', [HubV7UserController::class, 'rewards'])->name('hub.rewards');
+    Route::post('/rewards/{rewardId}/redeem', [HubV7UserController::class, 'redeemReward'])->name('hub.rewards.redeem');
+
+    // Admin Program V7 (Server-side RBAC + Workspace Mode Isolation)
+    Route::middleware('hub.permission:events.create')->group(function (): void {
+        Route::get('/admin/events/create', [HubV7AdminController::class, 'eventWizard'])->name('hub.admin.events.wizard');
+        Route::post('/admin/events/wizard', [HubV7AdminController::class, 'storeEventWizard'])->name('hub.admin.events.wizard.store');
+    });
+    Route::post('/admin/attendance/scan', [HubV7AdminController::class, 'scanCheckpoint'])
+        ->middleware('hub.permission:attendance.scan')
+        ->name('hub.admin.attendance.scan');
+    Route::get('/admin/siaga/aggregate', [HubV7AdminController::class, 'siagaAggregate'])
+        ->middleware('hub.permission:siaga.aggregate')
+        ->name('hub.admin.siaga.aggregate');
+
+    // Super Admin V7 Governance
+    Route::middleware('hub.permission:governance.manage')->group(function (): void {
+        Route::post('/super-admin/folders', [HubV7AdminController::class, 'storeFolder'])->name('hub.super-admin.folders.store');
+        Route::post('/super-admin/folders/delegate', [HubV7AdminController::class, 'assignFolderRole'])->name('hub.super-admin.folders.delegate');
+        Route::post('/super-admin/approvals/{approvalId}/review', [HubV7AdminController::class, 'reviewApproval'])->name('hub.super-admin.approvals.review');
+    });
+});
