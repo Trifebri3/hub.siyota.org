@@ -26,6 +26,10 @@ class HubPublicationController extends Controller
 
         [$eligibleEvents, $eligibleProjects] = $this->getEligibleSources($user);
 
+        if (Schema::hasTable('hub_publications')) {
+            $this->reconcileWithOmc($user);
+        }
+
         $publications = Schema::hasTable('hub_publications')
             ? HubPublication::with('collaboratorUsers:id,full_name,email,yota_id')
                 ->where(function ($q) use ($user) {
@@ -459,6 +463,51 @@ class HubPublicationController extends Controller
                     'banner_url' => $publication->banner_url,
                     'is_official' => false,
                 ]);
+        } catch (\Throwable) {
+        }
+    }
+
+    private function reconcileWithOmc(HubUser $user): void
+    {
+        $pending = HubPublication::where(function ($q) use ($user) {
+            $q->where('author_user_id', (string) $user->id)
+                ->orWhereHas('collaborators', fn ($c) => $c->where('hub_user_id', (string) $user->id));
+        })
+            ->whereIn('status', ['pending_review', 'needs_revision'])
+            ->get();
+
+        if ($pending->isEmpty()) {
+            return;
+        }
+
+        $publicUrl = rtrim((string) config('yota.apps.public', 'https://siyota.or.id'), '/');
+        $syncKey = (string) env('ECOSYSTEM_SYNC_KEY', 'siyota-ecosystem-sync');
+
+        try {
+            $resp = Http::timeout(4)
+                ->withHeaders(['X-Ecosystem-Key' => $syncKey])
+                ->get("{$publicUrl}/api/ecosystem/hub-publications/status", [
+                    'ids' => $pending->pluck('id')->implode(','),
+                ]);
+
+            if (! $resp->successful()) {
+                return;
+            }
+
+            $map = $resp->json('data') ?? [];
+            foreach ($pending as $pub) {
+                $remote = $map[(string) $pub->id] ?? null;
+                if (! is_array($remote) || empty($remote['status'])) {
+                    continue;
+                }
+                $pub->update([
+                    'status' => $remote['status'],
+                    'reviewer_notes' => $remote['reviewer_notes'] ?? $pub->reviewer_notes,
+                    'revision_logs' => ! empty($remote['revision_logs']) ? $remote['revision_logs'] : $pub->revision_logs,
+                    'public_slug' => $remote['public_slug'] ?? $pub->public_slug,
+                    'public_url' => $remote['public_url'] ?? $pub->public_url,
+                ]);
+            }
         } catch (\Throwable) {
         }
     }
