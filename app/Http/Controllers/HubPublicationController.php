@@ -27,10 +27,10 @@ class HubPublicationController extends Controller
         [$eligibleEvents, $eligibleProjects] = $this->getEligibleSources($user);
 
         $publications = Schema::hasTable('hub_publications')
-            ? HubPublication::with('collaboratorUsers:id,name,email,yota_id')
+            ? HubPublication::with('collaboratorUsers:id,full_name,email,yota_id')
                 ->where(function ($q) use ($user) {
-                    $q->where('author_user_id', $user->id)
-                        ->orWhereHas('collaborators', fn ($c) => $c->where('hub_user_id', $user->id));
+                    $q->where('author_user_id', (string) $user->id)
+                        ->orWhereHas('collaborators', fn ($c) => $c->where('hub_user_id', (string) $user->id));
                 })
                 ->latest('updated_at')
                 ->get()
@@ -38,7 +38,7 @@ class HubPublicationController extends Controller
                     'id' => $p->id,
                     'author_user_id' => $p->author_user_id,
                     'author_name' => $p->author_name,
-                    'is_owner' => (int) $p->author_user_id === (int) $user->id,
+                    'is_owner' => (string) $p->author_user_id === (string) $user->id,
                     'kind' => $p->kind,
                     'is_official' => (bool) $p->is_official,
                     'source_type' => $p->source_type,
@@ -54,17 +54,23 @@ class HubPublicationController extends Controller
                     'public_url' => $p->public_url,
                     'co_authors' => $p->collaboratorUsers->map(fn ($u) => [
                         'id' => $u->id,
-                        'name' => $u->name,
+                        'name' => $u->full_name ?: $u->email,
                         'yota_id' => $u->yota_id,
                     ])->values(),
                     'updated_at' => optional($p->updated_at)->format('d M Y H:i'),
                 ])
             : collect();
 
-        $availableCollaborators = HubUser::where('id', '!=', $user->id)
-            ->orderBy('name')
+        $availableCollaborators = HubUser::where('id', '!=', (string) $user->id)
+            ->orderBy('full_name')
             ->limit(150)
-            ->get(['id', 'name', 'email', 'yota_id']);
+            ->get(['id', 'full_name', 'email', 'yota_id'])
+            ->map(fn ($u) => [
+                'id' => $u->id,
+                'name' => $u->full_name ?: $u->email,
+                'email' => $u->email,
+                'yota_id' => $u->yota_id,
+            ]);
 
         return Inertia::render('PublikasiSaya', [
             'publications' => $publications,
@@ -90,9 +96,9 @@ class HubPublicationController extends Controller
         $submitNow = $request->input('action') === 'submit';
 
         $publication = HubPublication::create([
-            'author_user_id' => $user->id,
+            'author_user_id' => (string) $user->id,
             'core_user_id' => $user->core_user_id,
-            'author_name' => $user->name,
+            'author_name' => $user->full_name ?: ($user->email ?? 'Anggota YOTA'),
             'author_yota_id' => $user->yota_id,
             'kind' => $validated['kind'],
             'is_official' => false,
@@ -202,11 +208,11 @@ class HubPublicationController extends Controller
 
     private function canEdit(HubPublication $publication, HubUser $user): bool
     {
-        if ((int) $publication->author_user_id === (int) $user->id) {
+        if ((string) $publication->author_user_id === (string) $user->id) {
             return true;
         }
 
-        return $publication->collaborators()->where('hub_user_id', $user->id)->exists();
+        return $publication->collaborators()->where('hub_user_id', (string) $user->id)->exists();
     }
 
     private function getEligibleSources(HubUser $user): array
@@ -254,7 +260,7 @@ class HubPublicationController extends Controller
             'content' => 'required|string|min:30',
             'banner' => 'nullable|image|max:2048',
             'co_author_ids' => 'nullable|array',
-            'co_author_ids.*' => 'integer|exists:hub_users,id',
+            'co_author_ids.*' => 'string|exists:hub_users,id',
         ]);
 
         [$events, $projects] = $this->getEligibleSources($user);
@@ -290,11 +296,11 @@ class HubPublicationController extends Controller
         ];
     }
 
-    private function syncCollaborators(HubPublication $publication, array $coAuthorIds, int $ownerId): void
+    private function syncCollaborators(HubPublication $publication, array $coAuthorIds, string $ownerId): void
     {
         $ids = collect($coAuthorIds)
-            ->map(fn ($id) => (int) $id)
-            ->filter(fn ($id) => $id > 0 && $id !== $ownerId)
+            ->map(fn ($id) => trim((string) $id))
+            ->filter(fn ($id) => $id !== '' && $id !== $ownerId)
             ->unique()
             ->values();
 
@@ -310,7 +316,7 @@ class HubPublicationController extends Controller
 
     private function pushToOmc(HubPublication $publication): void
     {
-        $publication->load('collaboratorUsers:id,name');
+        $publication->load('collaboratorUsers:id,full_name,email');
         $publicUrl = rtrim((string) config('yota.apps.public', 'https://siyota.or.id'), '/');
         $syncKey = (string) env('ECOSYSTEM_SYNC_KEY', 'siyota-ecosystem-sync');
 
@@ -324,7 +330,7 @@ class HubPublicationController extends Controller
                     'summary' => $publication->summary,
                     'content' => $publication->content,
                     'author_name' => $publication->author_name,
-                    'co_authors' => $publication->collaboratorUsers->pluck('name')->values()->all(),
+                    'co_authors' => $publication->collaboratorUsers->map(fn ($u) => $u->full_name ?: $u->email)->values()->all(),
                     'source_ref' => $publication->source_title,
                     'banner_url' => $publication->banner_url,
                     'is_official' => false,

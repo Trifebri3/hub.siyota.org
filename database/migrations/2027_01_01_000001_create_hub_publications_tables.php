@@ -10,9 +10,9 @@ return new class extends Migration
     {
         Schema::create('hub_publications', function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('author_user_id')->index();
+            $table->string('author_user_id', 36)->index();
             $table->uuid('core_user_id')->nullable()->index();
-            $table->string('author_name', 160);
+            $table->string('author_name', 160)->nullable();
             $table->string('author_yota_id', 40)->nullable();
             $table->string('kind', 32)->default('opini'); // berita | opini | artikel_umum
             $table->boolean('is_official')->default(false);
@@ -35,7 +35,7 @@ return new class extends Migration
         Schema::create('hub_publication_collaborators', function (Blueprint $table) {
             $table->id();
             $table->foreignId('hub_publication_id')->constrained('hub_publications')->cascadeOnDelete();
-            $table->unsignedBigInteger('hub_user_id')->index();
+            $table->string('hub_user_id', 36)->index();
             $table->string('role', 32)->default('co_author');
             $table->string('status', 24)->default('accepted');
             $table->timestamps();

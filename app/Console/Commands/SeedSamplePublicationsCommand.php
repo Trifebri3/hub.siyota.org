@@ -32,14 +32,16 @@ class SeedSamplePublicationsCommand extends Command
             . '<ul><li>Pemetaan titik rawan banjir dan longsor secara partisipatif bersama relawan lokal.</li><li>Integrasi edukasi kebencanaan kreatif untuk anak usia sekolah dasar.</li><li>Kolaborasi lintas sektor antara komunitas pemuda, pemerintah desa, dan akademisi.</li></ul>'
             . '<p>Melalui ekosistem YOTA HUB, setiap inisiatif kecil di tingkat tapak dapat terdokumentasi dan menjadi inspirasi bagi komunitas di daerah lain.</p>';
 
+        $authorName = $user->full_name ?: ($user->email ?? 'Tri Febriansah');
+
         $pub = HubPublication::updateOrCreate(
             [
-                'author_user_id' => $user->id,
+                'author_user_id' => (string) $user->id,
                 'title' => $title,
             ],
             [
                 'core_user_id' => $user->core_user_id,
-                'author_name' => $user->name,
+                'author_name' => $authorName,
                 'author_yota_id' => $user->yota_id,
                 'kind' => 'artikel_umum',
                 'is_official' => false,
@@ -75,7 +77,7 @@ class SeedSamplePublicationsCommand extends Command
             $this->warn('Gagal kirim HTTP ke OMC: ' . $e->getMessage());
         }
 
-        $this->info("Contoh artikel biasa untuk {$user->name} ({$user->email}) berhasil dibuat (ID #{$pub->id}).");
+        $this->info("Contoh artikel biasa untuk {$authorName} ({$user->email}) berhasil dibuat (ID #{$pub->id}).");
 
         return self::SUCCESS;
     }
