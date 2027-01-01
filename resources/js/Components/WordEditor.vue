@@ -29,6 +29,48 @@ const emit = defineEmits(['update:modelValue']);
 const editorRef = ref(null);
 const fileInputRef = ref(null);
 const uploading = ref(false);
+const selectedImg = ref(null);
+const imgWidthPercent = ref(100);
+
+const handleEditorClick = (e) => {
+    const target = e.target;
+    if (target && target.tagName === 'IMG') {
+        selectedImg.value = target;
+        const w = target.style.width || '';
+        const parsed = parseInt(w, 10);
+        imgWidthPercent.value = !Number.isNaN(parsed) && parsed >= 10 && parsed <= 100 ? parsed : 100;
+    } else {
+        selectedImg.value = null;
+    }
+};
+
+const setImageWidth = (pct) => {
+    if (!selectedImg.value) return;
+    const clamped = Math.max(15, Math.min(100, Number(pct)));
+    imgWidthPercent.value = clamped;
+    selectedImg.value.style.width = `${clamped}%`;
+    selectedImg.value.style.height = 'auto';
+    syncModel();
+};
+
+const setImageAlign = (align) => {
+    if (!selectedImg.value) return;
+    if (align === 'left') {
+        selectedImg.value.style.margin = '10px auto 10px 0';
+    } else if (align === 'right') {
+        selectedImg.value.style.margin = '10px 0 10px auto';
+    } else {
+        selectedImg.value.style.margin = '12px auto';
+    }
+    syncModel();
+};
+
+const removeSelectedImage = () => {
+    if (!selectedImg.value) return;
+    selectedImg.value.remove();
+    selectedImg.value = null;
+    syncModel();
+};
 
 onMounted(() => {
     if (editorRef.value && props.modelValue) {
@@ -164,11 +206,27 @@ const handlePaste = (e) => {
             <input ref="fileInputRef" type="file" accept="image/*" class="hidden" @change="handleFileInput" />
         </div>
 
+        <!-- Bar Ukuran & Posisi Gambar (muncul saat gambar diklik) -->
+        <div v-if="selectedImg" class="flex flex-wrap items-center gap-2 px-3 py-2 bg-emerald-50 border-b border-emerald-200 text-[11px] font-bold text-[#0D381E]">
+            <span>Ukuran Gambar ({{ imgWidthPercent }}%):</span>
+            <button type="button" @click="setImageWidth(25)" class="px-2 py-0.5 rounded bg-white border border-emerald-300 hover:bg-emerald-100">25%</button>
+            <button type="button" @click="setImageWidth(50)" class="px-2 py-0.5 rounded bg-white border border-emerald-300 hover:bg-emerald-100">50%</button>
+            <button type="button" @click="setImageWidth(75)" class="px-2 py-0.5 rounded bg-white border border-emerald-300 hover:bg-emerald-100">75%</button>
+            <button type="button" @click="setImageWidth(100)" class="px-2 py-0.5 rounded bg-white border border-emerald-300 hover:bg-emerald-100">100%</button>
+            <input type="range" min="15" max="100" :value="imgWidthPercent" @input="setImageWidth($event.target.value)" class="w-24 accent-[#144D29]" />
+            <span class="w-px h-4 bg-emerald-300 mx-1"></span>
+            <button type="button" @click="setImageAlign('left')" class="px-2 py-0.5 rounded bg-white border border-emerald-300 hover:bg-emerald-100">Kiri</button>
+            <button type="button" @click="setImageAlign('center')" class="px-2 py-0.5 rounded bg-white border border-emerald-300 hover:bg-emerald-100">Tengah</button>
+            <button type="button" @click="setImageAlign('right')" class="px-2 py-0.5 rounded bg-white border border-emerald-300 hover:bg-emerald-100">Kanan</button>
+            <button type="button" @click="removeSelectedImage" class="ml-auto px-2 py-0.5 rounded bg-rose-100 text-rose-700 hover:bg-rose-200">Hapus</button>
+        </div>
+
         <!-- Editable Area -->
         <div ref="editorRef"
              contenteditable="true"
              :data-placeholder="placeholder"
              :style="{ minHeight }"
+             @click="handleEditorClick"
              @input="syncModel"
              @blur="syncModel"
              @paste="handlePaste"
