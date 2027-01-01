@@ -21,6 +21,7 @@ class HubPublication extends Model
         'title',
         'summary',
         'content',
+        'scientific_sections',
         'banner_url',
         'status',
         'reviewer_notes',
@@ -32,6 +33,7 @@ class HubPublication extends Model
 
     protected $casts = [
         'is_official' => 'boolean',
+        'scientific_sections' => 'array',
         'reviewed_at' => 'datetime',
     ];
 

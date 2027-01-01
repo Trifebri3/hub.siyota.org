@@ -40,6 +40,15 @@ const form = useForm({
     title: '',
     summary: '',
     content: '',
+    scientific_sections: {
+        abstract: '',
+        introduction: '',
+        methodology: '',
+        results: '',
+        discussion: '',
+        conclusion: '',
+        references: '',
+    },
     banner: null,
     co_author_ids: [],
     action: 'draft',
@@ -67,7 +76,16 @@ const startEdit = (pub) => {
     form.source_key = pub.source_type && pub.source_id ? `${pub.source_type}:${pub.source_id}` : '';
     form.title = pub.title;
     form.summary = pub.summary || '';
-    form.content = pub.content;
+    form.content = pub.content || '';
+    form.scientific_sections = {
+        abstract: pub.scientific_sections?.abstract || '',
+        introduction: pub.scientific_sections?.introduction || '',
+        methodology: pub.scientific_sections?.methodology || '',
+        results: pub.scientific_sections?.results || '',
+        discussion: pub.scientific_sections?.discussion || '',
+        conclusion: pub.scientific_sections?.conclusion || '',
+        references: pub.scientific_sections?.references || '',
+    };
     form.banner = null;
     form.co_author_ids = (pub.co_authors || []).map((c) => c.id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -161,7 +179,7 @@ const statusMap = {
                 </div>
 
                 <!-- Pilihan Jenis Tulisan -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <button type="button"
                             :disabled="!canWriteBerita"
                             @click="canWriteBerita && (form.kind = 'berita')"
@@ -203,6 +221,19 @@ const statusMap = {
                         </div>
                         <p class="text-[11px] text-slate-500">Tulisan edukasi/wawasan bebas dari anggota komunitas.</p>
                     </button>
+
+                    <button type="button"
+                            @click="form.kind = 'kajian_ilmiah'; form.source_key = ''"
+                            :class="[
+                                'rounded-2xl border p-4 text-left transition',
+                                form.kind === 'kajian_ilmiah' ? 'border-[#144D29] bg-emerald-50/70 ring-2 ring-[#144D29]/40' : 'border-slate-200 hover:border-slate-300'
+                            ]">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-extrabold text-[#0D381E]">Kajian Ilmiah</span>
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-[#144D29] text-[9px] font-bold">IEEE PDF</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500">Naskah riset terstruktur (Abstrak–Referensi) &amp; review OMC.</p>
+                    </button>
                 </div>
 
                 <div v-if="!canWriteBerita" class="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900 flex items-center justify-between gap-3">
@@ -238,7 +269,45 @@ const statusMap = {
                     <textarea v-model="form.summary" rows="2" placeholder="Ringkasan 1-2 kalimat..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"></textarea>
                 </div>
 
-                <div>
+                <div v-if="form.kind === 'kajian_ilmiah'" class="space-y-4 rounded-2xl bg-emerald-50/40 border border-emerald-200/80 p-5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-[#0D381E]">Struktur Naskah Kajian Ilmiah (Standar IEEE)</span>
+                        <span class="text-[10px] font-bold text-emerald-700">Terproteksi Anti-Copy &amp; Anti-Screenshot saat terbit</span>
+                    </div>
+                    <p v-if="form.errors.scientific_sections" class="text-xs text-rose-600">{{ form.errors.scientific_sections }}</p>
+                    <div class="grid grid-cols-1 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Abstrak / Abstract *</label>
+                            <textarea v-model="form.scientific_sections.abstract" rows="3" placeholder="Ringkasan tujuan, metode, hasil utama, dan kesimpulan penelitian..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">I. Pendahuluan / Introduction</label>
+                            <textarea v-model="form.scientific_sections.introduction" rows="4" placeholder="Latar belakang, rumusan masalah, dan tujuan kajian..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">II. Metodologi / Methodology</label>
+                            <textarea v-model="form.scientific_sections.methodology" rows="4" placeholder="Desain penelitian, instrumen, dan teknik analisis..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">III. Hasil / Results</label>
+                            <textarea v-model="form.scientific_sections.results" rows="4" placeholder="Temuan data lapangan/eksperimen..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">IV. Diskusi / Discussion</label>
+                            <textarea v-model="form.scientific_sections.discussion" rows="4" placeholder="Interpretasi hasil dan perbandingan dengan studi terdahulu..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">V. Kesimpulan / Conclusion</label>
+                            <textarea v-model="form.scientific_sections.conclusion" rows="3" placeholder="Simpulan utama dan rekomendasi..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Referensi / References</label>
+                            <textarea v-model="form.scientific_sections.references" rows="3" placeholder="Daftar pustaka (format APA / IEEE)..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-else>
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                         <label class="text-xs font-bold text-slate-700">Isi Naskah *</label>
                         <div class="flex flex-wrap gap-1">

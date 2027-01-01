@@ -47,6 +47,7 @@ class HubPublicationController extends Controller
                     'title' => $p->title,
                     'summary' => $p->summary,
                     'content' => $p->content,
+                    'scientific_sections' => $p->scientific_sections,
                     'banner_url' => $p->banner_url,
                     'status' => $p->status,
                     'reviewer_notes' => $p->reviewer_notes,
@@ -108,6 +109,7 @@ class HubPublicationController extends Controller
             'title' => $validated['title'],
             'summary' => $validated['summary'],
             'content' => $validated['content'],
+            'scientific_sections' => $validated['scientific_sections'] ?? null,
             'banner_url' => $bannerUrl,
             'status' => $submitNow ? 'pending_review' : 'draft',
         ]);
@@ -149,6 +151,7 @@ class HubPublicationController extends Controller
             'title' => $validated['title'],
             'summary' => $validated['summary'],
             'content' => $validated['content'],
+            'scientific_sections' => $validated['scientific_sections'] ?? null,
             'banner_url' => $bannerUrl,
             'status' => $submitNow ? 'pending_review' : ($publication->status === 'needs_revision' ? 'needs_revision' : 'draft'),
         ]);
@@ -271,15 +274,35 @@ class HubPublicationController extends Controller
     private function validateSubmission(Request $request, HubUser $user): array
     {
         $validated = $request->validate([
-            'kind' => 'required|in:berita,opini,artikel_umum',
+            'kind' => 'required|in:berita,opini,artikel_umum,kajian_ilmiah',
             'source_key' => 'nullable|string|max:120',
             'title' => 'required|string|max:255',
             'summary' => 'nullable|string|max:500',
-            'content' => 'required|string|min:30',
+            'content' => 'nullable|string',
+            'scientific_sections' => 'nullable|array',
             'banner' => 'nullable|image|max:2048',
             'co_author_ids' => 'nullable|array',
             'co_author_ids.*' => 'string|exists:hub_users,id',
         ]);
+
+        $content = (string) ($validated['content'] ?? '');
+        $sections = $validated['scientific_sections'] ?? null;
+
+        if ($validated['kind'] === 'kajian_ilmiah') {
+            $abstract = trim((string) ($sections['abstract'] ?? ''));
+            if (mb_strlen(strip_tags($abstract)) < 20) {
+                throw ValidationException::withMessages([
+                    'scientific_sections' => 'Abstrak kajian ilmiah wajib diisi (minimal 20 karakter).',
+                ]);
+            }
+            if (trim(strip_tags($content)) === '') {
+                $content = $abstract;
+            }
+        } elseif (mb_strlen(trim(strip_tags($content))) < 30) {
+            throw ValidationException::withMessages([
+                'content' => 'Isi naskah wajib diisi (minimal 30 karakter).',
+            ]);
+        }
 
         [$events, $projects] = $this->getEligibleSources($user);
         $sourceType = 'none';
@@ -309,7 +332,8 @@ class HubPublicationController extends Controller
             'source_title' => $sourceTitle,
             'title' => $validated['title'],
             'summary' => $validated['summary'] ?? null,
-            'content' => $validated['content'],
+            'content' => $content,
+            'scientific_sections' => $sections,
             'co_author_ids' => $validated['co_author_ids'] ?? [],
         ];
     }
@@ -347,6 +371,7 @@ class HubPublicationController extends Controller
                     'title' => $publication->title,
                     'summary' => $publication->summary,
                     'content' => $publication->content,
+                    'scientific_sections' => $publication->scientific_sections,
                     'author_name' => $publication->author_name,
                     'co_authors' => $publication->collaboratorUsers->map(fn ($u) => $u->full_name ?: $u->email)->values()->all(),
                     'source_ref' => $publication->source_title,
