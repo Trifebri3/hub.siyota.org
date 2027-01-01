@@ -1,0 +1,335 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\EventRegistration;
+use App\Models\HubPublication;
+use App\Models\HubUser;
+use App\Models\UserJourneyItem;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class HubPublicationController extends Controller
+{
+    public function index(Request $request): Response|RedirectResponse
+    {
+        $user = $request->user();
+        if (! $user) {
+            return redirect()->route('hub.login');
+        }
+
+        [$eligibleEvents, $eligibleProjects] = $this->getEligibleSources($user);
+
+        $publications = Schema::hasTable('hub_publications')
+            ? HubPublication::with('collaboratorUsers:id,name,email,yota_id')
+                ->where(function ($q) use ($user) {
+                    $q->where('author_user_id', $user->id)
+                        ->orWhereHas('collaborators', fn ($c) => $c->where('hub_user_id', $user->id));
+                })
+                ->latest('updated_at')
+                ->get()
+                ->map(fn (HubPublication $p) => [
+                    'id' => $p->id,
+                    'author_user_id' => $p->author_user_id,
+                    'author_name' => $p->author_name,
+                    'is_owner' => (int) $p->author_user_id === (int) $user->id,
+                    'kind' => $p->kind,
+                    'is_official' => (bool) $p->is_official,
+                    'source_type' => $p->source_type,
+                    'source_id' => $p->source_id,
+                    'source_title' => $p->source_title,
+                    'title' => $p->title,
+                    'summary' => $p->summary,
+                    'content' => $p->content,
+                    'banner_url' => $p->banner_url,
+                    'status' => $p->status,
+                    'reviewer_notes' => $p->reviewer_notes,
+                    'reviewed_by' => $p->reviewed_by,
+                    'public_url' => $p->public_url,
+                    'co_authors' => $p->collaboratorUsers->map(fn ($u) => [
+                        'id' => $u->id,
+                        'name' => $u->name,
+                        'yota_id' => $u->yota_id,
+                    ])->values(),
+                    'updated_at' => optional($p->updated_at)->format('d M Y H:i'),
+                ])
+            : collect();
+
+        $availableCollaborators = HubUser::where('id', '!=', $user->id)
+            ->orderBy('name')
+            ->limit(150)
+            ->get(['id', 'name', 'email', 'yota_id']);
+
+        return Inertia::render('PublikasiSaya', [
+            'publications' => $publications,
+            'eligibleEvents' => $eligibleEvents,
+            'eligibleProjects' => $eligibleProjects,
+            'availableCollaborators' => $availableCollaborators,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user, 401);
+
+        $validated = $this->validateSubmission($request, $user);
+
+        $bannerUrl = null;
+        if ($request->hasFile('banner')) {
+            $path = $request->file('banner')->store('hub-publications/banners', 'public');
+            $bannerUrl = rtrim((string) config('yota.apps.hub', url('/')), '/') . '/storage/' . $path;
+        }
+
+        $submitNow = $request->input('action') === 'submit';
+
+        $publication = HubPublication::create([
+            'author_user_id' => $user->id,
+            'core_user_id' => $user->core_user_id,
+            'author_name' => $user->name,
+            'author_yota_id' => $user->yota_id,
+            'kind' => $validated['kind'],
+            'is_official' => false,
+            'source_type' => $validated['source_type'],
+            'source_id' => $validated['source_id'],
+            'source_title' => $validated['source_title'],
+            'title' => $validated['title'],
+            'summary' => $validated['summary'],
+            'content' => $validated['content'],
+            'banner_url' => $bannerUrl,
+            'status' => $submitNow ? 'pending_review' : 'draft',
+        ]);
+
+        $this->syncCollaborators($publication, $validated['co_author_ids'] ?? [], $user->id);
+
+        if ($submitNow) {
+            $this->pushToOmc($publication);
+            return redirect()->route('hub.publications.index')
+                ->with('success', 'Naskah berhasil dikirim ke antrean Review OMC SIYOTA.OR.ID.');
+        }
+
+        return redirect()->route('hub.publications.index')
+            ->with('success', 'Draf tulisan disimpan. Anda dan kolaborator masih dapat mengedit sebelum diajukan ke OMC.');
+    }
+
+    public function update(Request $request, HubPublication $publication): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user, 401);
+        abort_unless($this->canEdit($publication, $user), 403, 'Anda tidak memiliki akses edit pada naskah ini.');
+
+        $validated = $this->validateSubmission($request, $user);
+
+        $bannerUrl = $publication->banner_url;
+        if ($request->hasFile('banner')) {
+            $path = $request->file('banner')->store('hub-publications/banners', 'public');
+            $bannerUrl = rtrim((string) config('yota.apps.hub', url('/')), '/') . '/storage/' . $path;
+        }
+
+        $submitNow = $request->input('action') === 'submit';
+
+        $publication->update([
+            'kind' => $validated['kind'],
+            'is_official' => false,
+            'source_type' => $validated['source_type'],
+            'source_id' => $validated['source_id'],
+            'source_title' => $validated['source_title'],
+            'title' => $validated['title'],
+            'summary' => $validated['summary'],
+            'content' => $validated['content'],
+            'banner_url' => $bannerUrl,
+            'status' => $submitNow ? 'pending_review' : ($publication->status === 'needs_revision' ? 'needs_revision' : 'draft'),
+        ]);
+
+        $this->syncCollaborators($publication, $validated['co_author_ids'] ?? [], $publication->author_user_id);
+
+        if ($submitNow) {
+            $this->pushToOmc($publication);
+            return redirect()->route('hub.publications.index')
+                ->with('success', 'Perubahan berhasil dikirim ulang ke Review OMC SIYOTA.OR.ID.');
+        }
+
+        return redirect()->route('hub.publications.index')
+            ->with('success', 'Perubahan draf berhasil disimpan.');
+    }
+
+    public function submitForReview(Request $request, HubPublication $publication): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user, 401);
+        abort_unless($this->canEdit($publication, $user), 403);
+
+        $publication->update(['status' => 'pending_review']);
+        $this->pushToOmc($publication);
+
+        return redirect()->route('hub.publications.index')
+            ->with('success', 'Naskah berhasil diajukan ke Review OMC.');
+    }
+
+    public function receiveStatus(Request $request): JsonResponse
+    {
+        $expectedKey = (string) env('ECOSYSTEM_SYNC_KEY', 'siyota-ecosystem-sync');
+        $providedKey = (string) $request->header('X-Ecosystem-Key', '');
+        abort_unless($expectedKey !== '' && hash_equals($expectedKey, $providedKey), 401, 'Unauthorized ecosystem key.');
+
+        $validated = $request->validate([
+            'hub_submission_id' => 'required|integer',
+            'status' => 'required|in:approved,needs_revision,rejected',
+            'reviewer_notes' => 'nullable|string|max:2000',
+            'reviewed_by' => 'nullable|string|max:120',
+            'public_slug' => 'nullable|string|max:255',
+            'public_url' => 'nullable|string|max:500',
+        ]);
+
+        $publication = HubPublication::findOrFail($validated['hub_submission_id']);
+        $publication->update([
+            'status' => $validated['status'],
+            'reviewer_notes' => $validated['reviewer_notes'] ?? null,
+            'reviewed_by' => $validated['reviewed_by'] ?? 'Admin OMC',
+            'reviewed_at' => now(),
+            'public_slug' => $validated['public_slug'] ?? $publication->public_slug,
+            'public_url' => $validated['public_url'] ?? $publication->public_url,
+        ]);
+
+        return response()->json(['status' => 'updated', 'id' => $publication->id]);
+    }
+
+    private function canEdit(HubPublication $publication, HubUser $user): bool
+    {
+        if ((int) $publication->author_user_id === (int) $user->id) {
+            return true;
+        }
+
+        return $publication->collaborators()->where('hub_user_id', $user->id)->exists();
+    }
+
+    private function getEligibleSources(HubUser $user): array
+    {
+        $events = EventRegistration::with('event:id,title,category')
+            ->where('hub_user_id', $user->id)
+            ->get()
+            ->filter(fn ($r) => $r->event !== null)
+            ->map(fn ($r) => [
+                'type' => 'event',
+                'id' => (string) $r->event->id,
+                'title' => $r->event->title,
+                'subtitle' => 'Kegiatan HUB · ' . ($r->event->category ?? 'Event'),
+            ])
+            ->unique('id')
+            ->values()
+            ->all();
+
+        $projects = UserJourneyItem::where('core_user_id', $user->core_user_id)
+            ->where(function ($q) {
+                $q->where('source_app', 'os')
+                    ->orWhere('category', 'like', '%Project%')
+                    ->orWhere('category', 'like', '%Proyek%');
+            })
+            ->get()
+            ->map(fn ($j) => [
+                'type' => 'project',
+                'id' => (string) $j->id,
+                'title' => $j->title,
+                'subtitle' => 'Project YOTA OS · ' . ($j->category ?? 'Project'),
+            ])
+            ->values()
+            ->all();
+
+        return [$events, $projects];
+    }
+
+    private function validateSubmission(Request $request, HubUser $user): array
+    {
+        $validated = $request->validate([
+            'kind' => 'required|in:berita,opini,artikel_umum',
+            'source_key' => 'nullable|string|max:120',
+            'title' => 'required|string|max:255',
+            'summary' => 'nullable|string|max:500',
+            'content' => 'required|string|min:30',
+            'banner' => 'nullable|image|max:2048',
+            'co_author_ids' => 'nullable|array',
+            'co_author_ids.*' => 'integer|exists:hub_users,id',
+        ]);
+
+        [$events, $projects] = $this->getEligibleSources($user);
+        $sourceType = 'none';
+        $sourceId = null;
+        $sourceTitle = null;
+
+        if ($validated['kind'] === 'berita') {
+            $rawKey = (string) ($validated['source_key'] ?? '');
+            $allSources = collect($events)->merge($projects);
+            $matched = $allSources->first(fn ($s) => "{$s['type']}:{$s['id']}" === $rawKey);
+
+            if (! $matched) {
+                throw ValidationException::withMessages([
+                    'source_key' => 'Wajib memilih Kegiatan atau Project YOTA yang Anda ikuti untuk mengirim Berita.',
+                ]);
+            }
+
+            $sourceType = $matched['type'];
+            $sourceId = $matched['id'];
+            $sourceTitle = ($matched['type'] === 'event' ? 'Kegiatan: ' : 'Project: ') . $matched['title'];
+        }
+
+        return [
+            'kind' => $validated['kind'],
+            'source_type' => $sourceType,
+            'source_id' => $sourceId,
+            'source_title' => $sourceTitle,
+            'title' => $validated['title'],
+            'summary' => $validated['summary'] ?? null,
+            'content' => $validated['content'],
+            'co_author_ids' => $validated['co_author_ids'] ?? [],
+        ];
+    }
+
+    private function syncCollaborators(HubPublication $publication, array $coAuthorIds, int $ownerId): void
+    {
+        $ids = collect($coAuthorIds)
+            ->map(fn ($id) => (int) $id)
+            ->filter(fn ($id) => $id > 0 && $id !== $ownerId)
+            ->unique()
+            ->values();
+
+        $publication->collaborators()->whereNotIn('hub_user_id', $ids)->delete();
+
+        foreach ($ids as $uid) {
+            $publication->collaborators()->firstOrCreate(
+                ['hub_user_id' => $uid],
+                ['role' => 'co_author', 'status' => 'accepted']
+            );
+        }
+    }
+
+    private function pushToOmc(HubPublication $publication): void
+    {
+        $publication->load('collaboratorUsers:id,name');
+        $publicUrl = rtrim((string) config('yota.apps.public', 'https://siyota.or.id'), '/');
+        $syncKey = (string) env('ECOSYSTEM_SYNC_KEY', 'siyota-ecosystem-sync');
+
+        try {
+            Http::timeout(8)
+                ->withHeaders(['X-Ecosystem-Key' => $syncKey])
+                ->post("{$publicUrl}/api/ecosystem/hub-publications", [
+                    'hub_submission_id' => $publication->id,
+                    'kind' => $publication->kind,
+                    'title' => $publication->title,
+                    'summary' => $publication->summary,
+                    'content' => $publication->content,
+                    'author_name' => $publication->author_name,
+                    'co_authors' => $publication->collaboratorUsers->pluck('name')->values()->all(),
+                    'source_ref' => $publication->source_title,
+                    'banner_url' => $publication->banner_url,
+                    'is_official' => false,
+                ]);
+        } catch (\Throwable) {
+        }
+    }
+}

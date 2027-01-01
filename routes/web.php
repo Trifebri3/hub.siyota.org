@@ -7,6 +7,7 @@ use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\DiscoveryController;
 use App\Http\Controllers\EcosystemIntegrationController;
 use App\Http\Controllers\HubController;
+use App\Http\Controllers\HubPublicationController;
 use App\Http\Controllers\HubV7AdminController;
 use App\Http\Controllers\HubV7UserController;
 use App\Http\Controllers\JoinApplicationController;
@@ -27,6 +28,9 @@ Route::get('/api/public/avatar/{yotaId}', function (string $yotaId) {
     return response()->json(['avatar_url' => $url ?: null]);
 })->name('api.public.avatar');
 Route::post('/api/ecosystem/sync', [EcosystemIntegrationController::class, 'receiveSync'])->name('api.ecosystem.sync');
+Route::post('/api/ecosystem/publication-status', [HubPublicationController::class, 'receiveStatus'])
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class, \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])
+    ->name('api.ecosystem.publication-status');
 
 // Login Portal, Registrasi SSO SIYOTA Core, & OIDC BFF Authentication
 Route::get('/login', [KeycloakBffController::class, 'showLogin'])->name('hub.login');
@@ -64,6 +68,10 @@ Route::get('/misi', [HubController::class, 'missions'])->name('hub.missions');
 Route::post('/misi/{mission}/selesai', [HubController::class, 'completeMission'])->name('hub.missions.complete');
 Route::get('/ruang-karya', [HubController::class, 'works'])->name('hub.works');
 Route::post('/ruang-karya', [HubController::class, 'storeWork'])->name('hub.works.store');
+Route::get('/publikasi-saya', [HubPublicationController::class, 'index'])->name('hub.publications.index');
+Route::post('/publikasi-saya', [HubPublicationController::class, 'store'])->name('hub.publications.store');
+Route::put('/publikasi-saya/{publication}', [HubPublicationController::class, 'update'])->name('hub.publications.update');
+Route::post('/publikasi-saya/{publication}/submit', [HubPublicationController::class, 'submitForReview'])->name('hub.publications.submit');
 Route::get('/peta-petualangan', [HubController::class, 'adventureMap'])->name('hub.adventure-map');
 Route::get('/tiket-saya', [HubController::class, 'tickets'])->name('hub.tickets');
 

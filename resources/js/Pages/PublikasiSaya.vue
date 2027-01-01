@@ -1,0 +1,350 @@
+<script setup>
+import { computed, ref } from 'vue';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
+import HubLayout from '../Layouts/HubLayout.vue';
+import {
+    AlertCircle,
+    CheckCircle2,
+    Clock,
+    ExternalLink,
+    FileEdit,
+    Lock,
+    PenTool,
+    Send,
+    Sparkles,
+    Users,
+} from 'lucide-vue-next';
+
+const props = defineProps({
+    publications: { type: Array, default: () => [] },
+    eligibleEvents: { type: Array, default: () => [] },
+    eligibleProjects: { type: Array, default: () => [] },
+    availableCollaborators: { type: Array, default: () => [] },
+});
+
+const page = usePage();
+const flashSuccess = computed(() => page.props.flash?.success ?? null);
+
+const allSources = computed(() => [
+    ...props.eligibleEvents.map((e) => ({ ...e, key: `event:${e.id}` })),
+    ...props.eligibleProjects.map((p) => ({ ...p, key: `project:${p.id}` })),
+]);
+
+const canWriteBerita = computed(() => allSources.value.length > 0);
+const editingId = ref(null);
+const collabSearch = ref('');
+
+const form = useForm({
+    kind: canWriteBerita.value ? 'berita' : 'opini',
+    source_key: canWriteBerita.value ? allSources.value[0].key : '',
+    title: '',
+    summary: '',
+    content: '',
+    banner: null,
+    co_author_ids: [],
+    action: 'draft',
+});
+
+const filteredCollaborators = computed(() => {
+    const q = collabSearch.value.trim().toLowerCase();
+    const list = props.availableCollaborators || [];
+    if (!q) return list.slice(0, 12);
+    return list.filter((u) => `${u.name} ${u.email ?? ''} ${u.yota_id ?? ''}`.toLowerCase().includes(q)).slice(0, 15);
+});
+
+const toggleCollaborator = (id) => {
+    const idx = form.co_author_ids.indexOf(id);
+    if (idx >= 0) {
+        form.co_author_ids.splice(idx, 1);
+    } else {
+        form.co_author_ids.push(id);
+    }
+};
+
+const startEdit = (pub) => {
+    editingId.value = pub.id;
+    form.kind = pub.kind;
+    form.source_key = pub.source_type && pub.source_id ? `${pub.source_type}:${pub.source_id}` : '';
+    form.title = pub.title;
+    form.summary = pub.summary || '';
+    form.content = pub.content;
+    form.banner = null;
+    form.co_author_ids = (pub.co_authors || []).map((c) => c.id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+const resetForm = () => {
+    editingId.value = null;
+    form.reset();
+    form.kind = canWriteBerita.value ? 'berita' : 'opini';
+    form.source_key = canWriteBerita.value ? allSources.value[0].key : '';
+    form.co_author_ids = [];
+};
+
+const submitForm = (actionMode) => {
+    form.action = actionMode;
+    if (editingId.value) {
+        form.transform((data) => ({ ...data, _method: 'put' })).post(`/publikasi-saya/${editingId.value}`, {
+            forceFormData: true,
+            onSuccess: () => resetForm(),
+        });
+    } else {
+        form.post('/publikasi-saya', {
+            forceFormData: true,
+            onSuccess: () => resetForm(),
+        });
+    }
+};
+
+const submitDraftToOmc = (id) => {
+    router.post(`/publikasi-saya/${id}/submit`);
+};
+
+const wrapTag = (tag) => {
+    if (tag === 'h2') form.content += '\n<h2>Sub Judul</h2>\n';
+    else if (tag === 'b') form.content += ' <strong>teks tebal</strong> ';
+    else if (tag === 'i') form.content += ' <em>teks miring</em> ';
+    else if (tag === 'ul') form.content += '\n<ul>\n  <li>Poin 1</li>\n  <li>Poin 2</li>\n</ul>\n';
+    else if (tag === 'blockquote') form.content += '\n<blockquote>Kutipan penting...</blockquote>\n';
+};
+
+const statusMap = {
+    draft: { label: 'Draf', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
+    pending_review: { label: 'Menunggu Review OMC', cls: 'bg-sky-50 text-sky-800 border-sky-200' },
+    needs_revision: { label: 'Perlu Revisi OMC', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+    approved: { label: 'Disetujui & Tayang', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+    rejected: { label: 'Ditolak', cls: 'bg-rose-50 text-rose-800 border-rose-200' },
+};
+</script>
+
+<template>
+    <Head title="Tulis Berita & Artikel — YOTA HUB" />
+    <HubLayout>
+        <div class="space-y-6">
+            <div class="rounded-3xl bg-[#113F23] text-white p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#BEF264] text-[11px] font-bold mb-2">
+                        <PenTool class="w-3.5 h-3.5" />
+                        <span>Kontributor Ekosistem · Sinkron ke SIYOTA.OR.ID</span>
+                    </span>
+                    <h1 class="text-2xl font-extrabold tracking-tight">Tulis Berita, Opini &amp; Artikel Komunitas</h1>
+                    <p class="text-xs sm:text-sm text-emerald-100/80 mt-1 max-w-2xl">
+                        Berita wajib terhubung dengan Kegiatan atau Project yang Anda ikuti. Artikel Opini &amp; Umum ditandai <strong>Non-Official</strong> dan seluruh kiriman akan direview tim OMC sebelum terbit.
+                    </p>
+                </div>
+                <div class="flex gap-2 shrink-0">
+                    <div class="rounded-2xl bg-white/10 px-4 py-2.5 text-center">
+                        <p class="text-lg font-black text-[#BEF264]">{{ eligibleEvents.length }}</p>
+                        <p class="text-[10px] uppercase tracking-wider text-emerald-100">Kegiatan</p>
+                    </div>
+                    <div class="rounded-2xl bg-white/10 px-4 py-2.5 text-center">
+                        <p class="text-lg font-black text-[#BEF264]">{{ eligibleProjects.length }}</p>
+                        <p class="text-[10px] uppercase tracking-wider text-emerald-100">Project OS</p>
+                    </div>
+                </div>
+            </div>
+
+            <div v-if="flashSuccess" class="rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-bold text-emerald-900 flex items-center gap-2">
+                <CheckCircle2 class="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>{{ flashSuccess }}</span>
+            </div>
+
+            <!-- Form Tulis / Edit -->
+            <div class="rounded-3xl bg-white border border-slate-200/80 p-6 shadow-xs space-y-5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-extrabold text-[#0D381E]">
+                        {{ editingId ? 'Edit Naskah / Revisi' : 'Buat Naskah Baru' }}
+                    </h2>
+                    <button v-if="editingId" type="button" @click="resetForm" class="text-xs font-bold text-slate-500 hover:text-[#0D381E]">
+                        Batal Edit
+                    </button>
+                </div>
+
+                <!-- Pilihan Jenis Tulisan -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <button type="button"
+                            :disabled="!canWriteBerita"
+                            @click="canWriteBerita && (form.kind = 'berita')"
+                            :class="[
+                                'rounded-2xl border p-4 text-left transition',
+                                !canWriteBerita ? 'opacity-60 cursor-not-allowed bg-slate-50 border-slate-200' : (form.kind === 'berita' ? 'border-[#144D29] bg-emerald-50/50 ring-2 ring-[#BEF264]' : 'border-slate-200 hover:border-slate-300')
+                            ]">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-extrabold text-[#0D381E]">Berita Kegiatan / Project</span>
+                            <Lock v-if="!canWriteBerita" class="w-3.5 h-3.5 text-slate-400" />
+                        </div>
+                        <p class="text-[11px] text-slate-500">
+                            {{ canWriteBerita ? 'Terhubung dengan Kegiatan atau Project Anda.' : 'Terkunci: Ikuti minimal 1 Kegiatan atau Project dahulu.' }}
+                        </p>
+                    </button>
+
+                    <button type="button"
+                            @click="form.kind = 'opini'; form.source_key = ''"
+                            :class="[
+                                'rounded-2xl border p-4 text-left transition',
+                                form.kind === 'opini' ? 'border-[#144D29] bg-amber-50/40 ring-2 ring-amber-200' : 'border-slate-200 hover:border-slate-300'
+                            ]">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-extrabold text-[#0D381E]">Artikel Opini</span>
+                            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-bold">Non-Official</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500">Terbuka untuk semua anggota. Ditandai bukan rilis official.</p>
+                    </button>
+
+                    <button type="button"
+                            @click="form.kind = 'artikel_umum'; form.source_key = ''"
+                            :class="[
+                                'rounded-2xl border p-4 text-left transition',
+                                form.kind === 'artikel_umum' ? 'border-[#144D29] bg-amber-50/40 ring-2 ring-amber-200' : 'border-slate-200 hover:border-slate-300'
+                            ]">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-extrabold text-[#0D381E]">Artikel Umum</span>
+                            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-bold">Non-Official</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500">Tulisan edukasi/wawasan bebas dari anggota komunitas.</p>
+                    </button>
+                </div>
+
+                <div v-if="!canWriteBerita" class="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900 flex items-center justify-between gap-3">
+                    <span>Ingin mengirim <strong>Berita</strong>? Anda harus mengikuti minimal 1 Kegiatan atau tergabung di Project YOTA OS terlebih dahulu.</span>
+                    <Link href="/kegiatan" class="px-3 py-1.5 rounded-xl bg-[#144D29] text-[#BEF264] text-[11px] font-bold shrink-0">Jelajah Kegiatan</Link>
+                </div>
+
+                <!-- Pilih Kegiatan / Project (wajib untuk Berita) -->
+                <div v-if="form.kind === 'berita' && canWriteBerita">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Pilih Kegiatan atau Project YOTA (Wajib) *</label>
+                    <select v-model="form.source_key" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                        <option v-for="src in allSources" :key="src.key" :value="src.key">
+                            {{ src.subtitle }} — {{ src.title }}
+                        </option>
+                    </select>
+                    <p v-if="form.errors.source_key" class="text-xs text-rose-600 mt-1">{{ form.errors.source_key }}</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Judul Tulisan *</label>
+                        <input v-model="form.title" type="text" placeholder="Judul berita atau artikel..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm" />
+                        <p v-if="form.errors.title" class="text-xs text-rose-600 mt-1">{{ form.errors.title }}</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Banner Gambar (Opsional, max 2MB)</label>
+                        <input type="file" accept="image/*" @change="form.banner = $event.target.files[0]" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-[#144D29] file:text-[#BEF264] file:font-bold" />
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Ringkasan Singkat</label>
+                    <textarea v-model="form.summary" rows="2" placeholder="Ringkasan 1-2 kalimat..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"></textarea>
+                </div>
+
+                <div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                        <label class="text-xs font-bold text-slate-700">Isi Naskah *</label>
+                        <div class="flex flex-wrap gap-1">
+                            <button type="button" @click="wrapTag('h2')" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold hover:bg-slate-200">Sub-Judul</button>
+                            <button type="button" @click="wrapTag('b')" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold hover:bg-slate-200">Bold</button>
+                            <button type="button" @click="wrapTag('i')" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold hover:bg-slate-200">Italic</button>
+                            <button type="button" @click="wrapTag('ul')" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold hover:bg-slate-200">List</button>
+                            <button type="button" @click="wrapTag('blockquote')" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold hover:bg-slate-200">Kutipan</button>
+                        </div>
+                    </div>
+                    <textarea v-model="form.content" rows="8" placeholder="Tulis isi berita atau artikel di sini (mendukung tag HTML seperti <p>, <h2>, <strong>, <ul>)..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-sans"></textarea>
+                    <p v-if="form.errors.content" class="text-xs text-rose-600 mt-1">{{ form.errors.content }}</p>
+                </div>
+
+                <!-- Invite Co-Authors (Menulis Bareng) -->
+                <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <Users class="w-4 h-4 text-[#144D29]" />
+                            <span class="text-xs font-extrabold text-[#0D381E]">Undang Kolaborator (Menulis Bareng)</span>
+                        </div>
+                        <span class="text-[11px] font-bold text-slate-500">{{ form.co_author_ids.length }} dipilih</span>
+                    </div>
+                    <input v-model="collabSearch" type="text" placeholder="Cari nama, email, atau YOTA ID kolaborator..." class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />
+                    <div class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
+                        <button v-for="u in filteredCollaborators" :key="u.id" type="button"
+                                @click="toggleCollaborator(u.id)"
+                                :class="form.co_author_ids.includes(u.id) ? 'bg-[#144D29] text-[#BEF264] border-[#144D29]' : 'bg-white text-slate-700 border-slate-200'"
+                                class="px-3 py-1 rounded-full border text-[11px] font-bold transition">
+                            {{ u.name }} <span v-if="u.yota_id" class="opacity-70">({{ u.yota_id }})</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+                    <button type="button" :disabled="form.processing" @click="submitForm('draft')"
+                            class="px-5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                        Simpan Draf
+                    </button>
+                    <button type="button" :disabled="form.processing" @click="submitForm('submit')"
+                            class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#144D29] text-[#BEF264] text-xs font-extrabold hover:bg-[#0D381E]">
+                        <Send class="w-3.5 h-3.5" />
+                        <span>Ajukan Review OMC</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Daftar Tulisan Saya & Kolaborasi -->
+            <div class="space-y-4">
+                <h2 class="text-base font-extrabold text-[#0D381E]">Naskah Saya &amp; Kolaborasi ({{ publications.length }})</h2>
+                <div v-if="publications.length === 0" class="rounded-3xl bg-white border border-slate-200 p-8 text-center text-xs text-slate-500">
+                    Belum ada naskah. Mulai tulis berita kegiatan/project atau artikel opini di atas.
+                </div>
+
+                <div v-for="pub in publications" :key="pub.id" class="rounded-3xl bg-white border border-slate-200/80 p-5 shadow-xs space-y-3">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span :class="['px-2.5 py-0.5 rounded-full border text-[10px] font-bold', statusMap[pub.status]?.cls || 'bg-slate-100 text-slate-700']">
+                                    {{ statusMap[pub.status]?.label || pub.status }}
+                                </span>
+                                <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold uppercase">
+                                    {{ pub.kind.replace('_', ' ') }}
+                                </span>
+                                <span v-if="!pub.is_official" class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
+                                    Non-Official
+                                </span>
+                                <span v-if="!pub.is_owner" class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold">
+                                    Co-Author
+                                </span>
+                            </div>
+                            <h3 class="text-base font-extrabold text-[#0D381E]">{{ pub.title }}</h3>
+                            <p class="text-[11px] text-slate-500">
+                                Penulis: {{ pub.author_name }}
+                                <span v-if="pub.co_authors?.length"> · Kolaborator: {{ pub.co_authors.map(c => c.name).join(', ') }}</span>
+                                <span v-if="pub.source_title"> · {{ pub.source_title }}</span>
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button v-if="pub.status === 'draft' || pub.status === 'needs_revision'" type="button" @click="startEdit(pub)"
+                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-[#0D381E] hover:bg-slate-50">
+                                <FileEdit class="w-3.5 h-3.5" />
+                                <span>Edit</span>
+                            </button>
+                            <button v-if="pub.status === 'draft' || pub.status === 'needs_revision'" type="button" @click="submitDraftToOmc(pub.id)"
+                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#144D29] text-[#BEF264] text-xs font-bold">
+                                <Send class="w-3.5 h-3.5" />
+                                <span>Kirim ke OMC</span>
+                            </button>
+                            <a v-if="pub.status === 'approved' && pub.public_url" :href="pub.public_url" target="_blank"
+                               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">
+                                <span>Lihat Terbit</span>
+                                <ExternalLink class="w-3.5 h-3.5" />
+                            </a>
+                        </div>
+                    </div>
+
+                    <div v-if="pub.reviewer_notes" class="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900 flex items-start gap-2">
+                        <AlertCircle class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <div>
+                            <strong>Catatan Reviewer OMC ({{ pub.reviewed_by || 'OMC' }}):</strong> {{ pub.reviewer_notes }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </HubLayout>
+</template>

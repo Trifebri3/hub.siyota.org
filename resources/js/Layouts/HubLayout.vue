@@ -58,6 +58,7 @@ const primaryNav = [
 ];
 
 const quickLinks = [
+    { label: 'Tulis berita & artikel', href: '/publikasi-saya', icon: Sparkles },
     { label: 'Challenge & lomba', href: '/challenge', icon: Trophy },
     { label: 'Tiket & check-in', href: '/tiket-saya', icon: Ticket },
     { label: 'Piagam & bukti', href: '/kredensial', icon: Award },
@@ -73,6 +74,7 @@ const searchableScreens = [
     { title: 'Jelajah Kegiatan & Peluang', sub: 'Volunteer, seminar, lomba, dan belajar', href: '/kegiatan' },
     { title: 'Misi & Challenge Arena', sub: 'Selesaikan misi harian dan kumpulkan XP', href: '/misi' },
     { title: 'Ruang Karya & Gagasan', sub: 'Portofolio inisiatif dan karya komunitas', href: '/ruang-karya' },
+    { title: 'Tulis Berita & Artikel', sub: 'Kirim liputan kegiatan/project & artikel opini ke OMC', href: '/publikasi-saya' },
     { title: 'Ruang Komunitas & Forum', sub: 'Diskusi, kolaborasi, dan proyek', href: '/komunitas' },
     { title: 'Pesan & Undangan', sub: 'Percakapan dan pembaruan kolaborasi', href: '/pesan' },
     { title: 'Temukan Kawan', sub: 'Cari kolaborator berdasarkan minat', href: '/temukan' },
