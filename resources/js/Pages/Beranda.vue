@@ -557,9 +557,10 @@ const displayEcoApps = computed(() => (props.ecosystemApps?.length ? props.ecosy
                         class="rounded-[10px] bg-white border border-[#D8E0DD] hover:border-[#17644E] p-3.5 flex items-center justify-between gap-3 transition group"
                     >
                         <div class="flex items-center gap-3 min-w-0">
-                            <div class="w-10 h-10 rounded-[9px] bg-[#E8EFEC] text-[#17644E] flex items-center justify-center shrink-0">
-                                <BookOpen v-if="app.code === 'edu'" class="w-4 h-4" />
-                                <Layers v-else-if="app.code === 'os'" class="w-4 h-4" />
+                            <div class="w-10 h-10 rounded-[9px] bg-white border border-[#D7E1DA] text-[#176C52] flex items-center justify-center shrink-0 p-1.5">
+                                <img v-if="app.code === 'hub'" src="/images/yota-hub-icon.png" alt="YOTA Hub" class="w-full h-full object-contain" />
+                                <img v-else-if="app.code === 'edu'" src="/images/yota-edu-icon.png" alt="YOTA Edu" class="w-full h-full object-contain" />
+                                <img v-else-if="app.code === 'os'" src="/images/yota-os-icon.png" alt="YOTA OS" class="w-full h-full object-contain" />
                                 <Users v-else class="w-4 h-4" />
                             </div>
                             <div class="min-w-0">
