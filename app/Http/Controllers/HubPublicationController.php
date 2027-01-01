@@ -181,6 +181,22 @@ class HubPublicationController extends Controller
             ->with('success', 'Naskah berhasil diajukan ke Review OMC.');
     }
 
+    public function uploadImage(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user, 401);
+
+        $request->validate([
+            'image' => 'required|image|max:4096',
+        ]);
+
+        $path = $request->file('image')->store('hub-publications/inline-images', 'public');
+
+        return response()->json([
+            'url' => rtrim((string) config('yota.apps.hub', url('/')), '/') . '/storage/' . $path,
+        ]);
+    }
+
     public function receiveStatus(Request $request): JsonResponse
     {
         $expectedKey = (string) env('ECOSYSTEM_SYNC_KEY', 'siyota-ecosystem-sync');

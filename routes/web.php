@@ -70,6 +70,7 @@ Route::get('/ruang-karya', [HubController::class, 'works'])->name('hub.works');
 Route::post('/ruang-karya', [HubController::class, 'storeWork'])->name('hub.works.store');
 Route::get('/publikasi-saya', [HubPublicationController::class, 'index'])->name('hub.publications.index');
 Route::post('/publikasi-saya', [HubPublicationController::class, 'store'])->name('hub.publications.store');
+Route::post('/publikasi-saya/upload-image', [HubPublicationController::class, 'uploadImage'])->name('hub.publications.upload-image');
 Route::put('/publikasi-saya/{publication}', [HubPublicationController::class, 'update'])->name('hub.publications.update');
 Route::post('/publikasi-saya/{publication}/submit', [HubPublicationController::class, 'submitForReview'])->name('hub.publications.submit');
 Route::get('/peta-petualangan', [HubController::class, 'adventureMap'])->name('hub.adventure-map');

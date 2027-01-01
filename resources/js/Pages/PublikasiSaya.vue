@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import HubLayout from '../Layouts/HubLayout.vue';
+import WordEditor from '../Components/WordEditor.vue';
 import {
     AlertCircle,
     CheckCircle2,
@@ -294,47 +295,38 @@ const statusMap = {
                     <div class="grid grid-cols-1 gap-4">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Abstrak / Abstract *</label>
-                            <textarea v-model="form.scientific_sections.abstract" rows="3" placeholder="Ringkasan tujuan, metode, hasil utama, dan kesimpulan penelitian..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"></textarea>
+                            <WordEditor v-model="form.scientific_sections.abstract" min-height="130px" placeholder="Ringkasan tujuan, metode, hasil utama, dan kesimpulan penelitian..." />
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">I. Pendahuluan / Introduction</label>
-                            <textarea v-model="form.scientific_sections.introduction" rows="4" placeholder="Latar belakang, rumusan masalah, dan tujuan kajian..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"></textarea>
+                            <WordEditor v-model="form.scientific_sections.introduction" min-height="160px" placeholder="Latar belakang, rumusan masalah, dan tujuan kajian..." />
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">II. Metodologi / Methodology</label>
-                            <textarea v-model="form.scientific_sections.methodology" rows="4" placeholder="Desain penelitian, instrumen, dan teknik analisis..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"></textarea>
+                            <WordEditor v-model="form.scientific_sections.methodology" min-height="160px" placeholder="Desain penelitian, instrumen, tabel, dan teknik analisis..." />
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">III. Hasil / Results</label>
-                            <textarea v-model="form.scientific_sections.results" rows="4" placeholder="Temuan data lapangan/eksperimen..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"></textarea>
+                            <WordEditor v-model="form.scientific_sections.results" min-height="160px" placeholder="Temuan data lapangan/eksperimen..." />
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">IV. Diskusi / Discussion</label>
-                            <textarea v-model="form.scientific_sections.discussion" rows="4" placeholder="Interpretasi hasil dan perbandingan dengan studi terdahulu..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"></textarea>
+                            <WordEditor v-model="form.scientific_sections.discussion" min-height="160px" placeholder="Interpretasi hasil dan perbandingan dengan studi terdahulu..." />
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">V. Kesimpulan / Conclusion</label>
-                            <textarea v-model="form.scientific_sections.conclusion" rows="3" placeholder="Simpulan utama dan rekomendasi..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"></textarea>
+                            <WordEditor v-model="form.scientific_sections.conclusion" min-height="130px" placeholder="Simpulan utama dan rekomendasi..." />
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Referensi / References</label>
-                            <textarea v-model="form.scientific_sections.references" rows="3" placeholder="Daftar pustaka (format APA / IEEE)..." class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"></textarea>
+                            <WordEditor v-model="form.scientific_sections.references" min-height="130px" placeholder="Daftar pustaka (format APA / IEEE)..." />
                         </div>
                     </div>
                 </div>
 
                 <div v-else>
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                        <label class="text-xs font-bold text-slate-700">Isi Naskah *</label>
-                        <div class="flex flex-wrap gap-1">
-                            <button type="button" @click="wrapTag('h2')" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold hover:bg-slate-200">Sub-Judul</button>
-                            <button type="button" @click="wrapTag('b')" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold hover:bg-slate-200">Bold</button>
-                            <button type="button" @click="wrapTag('i')" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold hover:bg-slate-200">Italic</button>
-                            <button type="button" @click="wrapTag('ul')" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold hover:bg-slate-200">List</button>
-                            <button type="button" @click="wrapTag('blockquote')" class="px-2 py-1 rounded bg-slate-100 text-[10px] font-bold hover:bg-slate-200">Kutipan</button>
-                        </div>
-                    </div>
-                    <textarea v-model="form.content" rows="8" placeholder="Tulis isi berita atau artikel di sini (mendukung tag HTML seperti <p>, <h2>, <strong>, <ul>)..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-sans"></textarea>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Isi Naskah *</label>
+                    <WordEditor v-model="form.content" min-height="260px" placeholder="Tulis atau paste langsung dari Microsoft Word (mendukung format, tabel, & sisip gambar)..." />
                     <p v-if="form.errors.content" class="text-xs text-rose-600 mt-1">{{ form.errors.content }}</p>
                 </div>
 
