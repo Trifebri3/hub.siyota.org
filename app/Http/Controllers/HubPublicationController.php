@@ -217,35 +217,53 @@ class HubPublicationController extends Controller
 
     private function getEligibleSources(HubUser $user): array
     {
-        $events = EventRegistration::with('event:id,title,category')
-            ->where('hub_user_id', $user->id)
-            ->get()
-            ->filter(fn ($r) => $r->event !== null)
-            ->map(fn ($r) => [
-                'type' => 'event',
-                'id' => (string) $r->event->id,
-                'title' => $r->event->title,
-                'subtitle' => 'Kegiatan HUB · ' . ($r->event->category ?? 'Event'),
-            ])
-            ->unique('id')
-            ->values()
-            ->all();
+        if (empty($user->core_user_id)) {
+            return [[], []];
+        }
 
-        $projects = UserJourneyItem::where('core_user_id', $user->core_user_id)
-            ->where(function ($q) {
-                $q->where('source_app', 'os')
-                    ->orWhere('category', 'like', '%Project%')
-                    ->orWhere('category', 'like', '%Proyek%');
-            })
-            ->get()
-            ->map(fn ($j) => [
-                'type' => 'project',
-                'id' => (string) $j->id,
-                'title' => $j->title,
-                'subtitle' => 'Project YOTA OS · ' . ($j->category ?? 'Project'),
-            ])
-            ->values()
-            ->all();
+        $events = [];
+        try {
+            if (Schema::hasTable('event_registrations')) {
+                $events = EventRegistration::with('event:id,title,category')
+                    ->where('core_user_id', $user->core_user_id)
+                    ->get()
+                    ->filter(fn ($r) => $r->event !== null)
+                    ->map(fn ($r) => [
+                        'type' => 'event',
+                        'id' => (string) $r->event->id,
+                        'title' => $r->event->title,
+                        'subtitle' => 'Kegiatan HUB · ' . ($r->event->category ?? 'Event'),
+                    ])
+                    ->unique('id')
+                    ->values()
+                    ->all();
+            }
+        } catch (\Throwable) {
+            $events = [];
+        }
+
+        $projects = [];
+        try {
+            if (Schema::hasTable('user_journey_items')) {
+                $projects = UserJourneyItem::where('core_user_id', $user->core_user_id)
+                    ->where(function ($q) {
+                        $q->where('source_app', 'os')
+                            ->orWhere('category', 'like', '%Project%')
+                            ->orWhere('category', 'like', '%Proyek%');
+                    })
+                    ->get()
+                    ->map(fn ($j) => [
+                        'type' => 'project',
+                        'id' => (string) $j->id,
+                        'title' => $j->title,
+                        'subtitle' => 'Project YOTA OS · ' . ($j->category ?? 'Project'),
+                    ])
+                    ->values()
+                    ->all();
+            }
+        } catch (\Throwable) {
+            $projects = [];
+        }
 
         return [$events, $projects];
     }
