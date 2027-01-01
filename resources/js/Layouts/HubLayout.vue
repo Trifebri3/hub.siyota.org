@@ -53,6 +53,7 @@ const primaryNav = [
     { label: 'Jelajah', href: '/kegiatan', icon: Compass, match: (u) => u.startsWith('/kegiatan') || u.startsWith('/jelajah') },
     { label: 'Aktivitas saya', href: '/aktivitas', icon: Ticket, match: (u) => u.startsWith('/aktivitas') || u.startsWith('/tiket-saya') || u.startsWith('/kredensial') || u.startsWith('/challenge') || u.startsWith('/misi') },
     { label: 'Ruang', href: '/komunitas', icon: MessageCircle, match: (u) => u.startsWith('/komunitas') || u.startsWith('/ruang') || u.startsWith('/ide') || u.startsWith('/pesan') || u.startsWith('/temukan') },
+    { label: 'Tulis & Publikasi', href: '/publikasi-saya', icon: Sparkles, match: (u) => u.startsWith('/publikasi-saya') },
     { label: 'Siaga', href: '/siaga', icon: ShieldCheck, match: (u) => u.startsWith('/siaga') },
     { label: 'Profil & portofolio', href: '/profil', icon: User, match: (u) => u.startsWith('/profil') || u.startsWith('/saya') || u.startsWith('/rewards') || u.startsWith('/bergabung') },
 ];
