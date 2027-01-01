@@ -13,6 +13,7 @@ import {
     PenTool,
     Send,
     Sparkles,
+    Trash2,
     Users,
 } from 'lucide-vue-next';
 
@@ -149,6 +150,12 @@ const submitForm = (actionMode) => {
 
 const submitDraftToOmc = (id) => {
     router.post(`/publikasi-saya/${id}/submit`);
+};
+
+const deletePublication = (id) => {
+    if (window.confirm('Hapus naskah ini?')) {
+        router.delete(`/publikasi-saya/${id}`);
+    }
 };
 
 const wrapTag = (tag) => {
@@ -450,6 +457,11 @@ const statusMap = {
                                 <span>Lihat Terbit</span>
                                 <ExternalLink class="w-3.5 h-3.5" />
                             </a>
+                            <button v-if="pub.is_owner" type="button" @click="deletePublication(pub.id)"
+                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-rose-200 text-xs font-bold text-rose-600 hover:bg-rose-50">
+                                <Trash2 class="w-3.5 h-3.5" />
+                                <span>Hapus</span>
+                            </button>
                         </div>
                     </div>
 

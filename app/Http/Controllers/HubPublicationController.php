@@ -209,6 +209,29 @@ class HubPublicationController extends Controller
             ->with('success', 'Naskah berhasil diajukan ke Review OMC.');
     }
 
+    public function destroy(Request $request, HubPublication $publication): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user, 401);
+        abort_unless((string) $publication->author_user_id === (string) $user->id, 403, 'Hanya pemilik naskah yang dapat menghapus.');
+
+        $id = $publication->id;
+        $publication->collaborators()->delete();
+        $publication->delete();
+
+        $publicUrl = rtrim((string) config('yota.apps.public', 'https://siyota.or.id'), '/');
+        $syncKey = (string) env('ECOSYSTEM_SYNC_KEY', 'siyota-ecosystem-sync');
+        try {
+            Http::timeout(6)
+                ->withHeaders(['X-Ecosystem-Key' => $syncKey])
+                ->delete("{$publicUrl}/api/ecosystem/hub-publications/{$id}");
+        } catch (\Throwable) {
+        }
+
+        return redirect()->route('hub.publications.index')
+            ->with('success', 'Naskah berhasil dihapus.');
+    }
+
     public function uploadImage(Request $request): JsonResponse
     {
         $user = $request->user();
