@@ -220,6 +220,7 @@ class HubPublicationController extends Controller
         abort_unless((string) $publication->author_user_id === (string) $user->id, 403, 'Hanya pemilik naskah yang dapat menghapus.');
 
         $id = $publication->id;
+        $title = $publication->title;
         $publication->collaborators()->delete();
         $publication->delete();
 
@@ -228,7 +229,9 @@ class HubPublicationController extends Controller
         try {
             Http::timeout(6)
                 ->withHeaders(['X-Ecosystem-Key' => $syncKey])
-                ->delete("{$publicUrl}/api/ecosystem/hub-publications/{$id}");
+                ->delete("{$publicUrl}/api/ecosystem/hub-publications/{$id}", [
+                    'title' => $title,
+                ]);
         } catch (\Throwable) {
         }
 
