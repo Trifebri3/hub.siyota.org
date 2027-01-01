@@ -66,6 +66,7 @@ const form = useForm({
     title: '',
     summary: '',
     content: '',
+    author_note: '',
     scientific_sections: {
         abstract: '',
         introduction: '',
@@ -368,6 +369,11 @@ const statusMap = {
                     </div>
                 </div>
 
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Catatan / Balasan ke Reviewer OMC (Opsional)</label>
+                    <input v-model="form.author_note" type="text" placeholder="Misal: Bagian metodologi sudah kami perbaiki sesuai arahan OMC..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs" />
+                </div>
+
                 <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
                     <button type="button" :disabled="form.processing" @click="submitForm('draft')"
                             class="px-5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50">
@@ -447,10 +453,25 @@ const statusMap = {
                         </div>
                     </div>
 
-                    <div v-if="pub.reviewer_notes" class="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs text-amber-900 flex items-start gap-2">
-                        <AlertCircle class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                        <div>
-                            <strong>Catatan Reviewer OMC ({{ pub.reviewed_by || 'OMC' }}):</strong> {{ pub.reviewer_notes }}
+                    <div v-if="pub.revision_logs?.length || pub.reviewer_notes" class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2.5">
+                        <p class="text-[10px] font-black uppercase tracking-widest text-slate-400">Riwayat Chat &amp; Revisi dengan OMC</p>
+                        <div v-if="pub.revision_logs?.length" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                            <div v-for="(log, idx) in pub.revision_logs" :key="idx"
+                                 :class="log.role === 'author' ? 'flex justify-end' : 'flex justify-start'">
+                                <div :class="log.role === 'author' ? 'bg-[#144D29] text-white' : 'bg-amber-50 border border-amber-200 text-amber-950'"
+                                     class="max-w-[85%] rounded-2xl px-3.5 py-2 text-xs">
+                                    <div :class="log.role === 'author' ? 'text-[#BEF264]' : 'text-amber-700'"
+                                         class="flex items-center justify-between gap-3 text-[10px] font-bold mb-0.5">
+                                        <span>{{ log.sender }}</span>
+                                        <span>{{ log.at }}</span>
+                                    </div>
+                                    <p class="leading-relaxed">{{ log.message }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div v-else-if="pub.reviewer_notes" class="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900 flex items-start gap-2">
+                            <AlertCircle class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                            <div><strong>Catatan Reviewer OMC ({{ pub.reviewed_by || 'OMC' }}):</strong> {{ pub.reviewer_notes }}</div>
                         </div>
                     </div>
                 </div>

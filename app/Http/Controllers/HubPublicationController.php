@@ -51,6 +51,7 @@ class HubPublicationController extends Controller
                     'banner_url' => $p->banner_url,
                     'status' => $p->status,
                     'reviewer_notes' => $p->reviewer_notes,
+                    'revision_logs' => $p->revision_logs ?? [],
                     'reviewed_by' => $p->reviewed_by,
                     'public_url' => $p->public_url,
                     'co_authors' => $p->collaboratorUsers->map(fn ($u) => [
@@ -117,7 +118,16 @@ class HubPublicationController extends Controller
         $this->syncCollaborators($publication, $validated['co_author_ids'] ?? [], $user->id);
 
         if ($submitNow) {
-            $this->pushToOmc($publication);
+            $logs = is_array($publication->revision_logs) ? $publication->revision_logs : [];
+            $logs[] = [
+                'sender' => $publication->author_name,
+                'role' => 'author',
+                'action' => 'submit',
+                'message' => $request->input('author_note') ?: 'Mengajukan naskah baru untuk review OMC.',
+                'at' => now()->format('d M Y H:i'),
+            ];
+            $publication->update(['revision_logs' => $logs]);
+            $this->pushToOmc($publication, $request->input('author_note'));
             return redirect()->route('hub.publications.index')
                 ->with('success', 'Naskah berhasil dikirim ke antrean Review OMC SIYOTA.OR.ID.');
         }
@@ -159,7 +169,16 @@ class HubPublicationController extends Controller
         $this->syncCollaborators($publication, $validated['co_author_ids'] ?? [], $publication->author_user_id);
 
         if ($submitNow) {
-            $this->pushToOmc($publication);
+            $logs = is_array($publication->revision_logs) ? $publication->revision_logs : [];
+            $logs[] = [
+                'sender' => $user->full_name ?: $publication->author_name,
+                'role' => 'author',
+                'action' => 'resubmit',
+                'message' => $request->input('author_note') ?: 'Mengirim ulang hasil revisi naskah.',
+                'at' => now()->format('d M Y H:i'),
+            ];
+            $publication->update(['revision_logs' => $logs]);
+            $this->pushToOmc($publication, $request->input('author_note'));
             return redirect()->route('hub.publications.index')
                 ->with('success', 'Perubahan berhasil dikirim ulang ke Review OMC SIYOTA.OR.ID.');
         }
@@ -174,8 +193,17 @@ class HubPublicationController extends Controller
         abort_unless($user, 401);
         abort_unless($this->canEdit($publication, $user), 403);
 
-        $publication->update(['status' => 'pending_review']);
-        $this->pushToOmc($publication);
+        $logs = is_array($publication->revision_logs) ? $publication->revision_logs : [];
+        $logs[] = [
+            'sender' => $user->full_name ?: $publication->author_name,
+            'role' => 'author',
+            'action' => 'submit',
+            'message' => $request->input('author_note') ?: 'Mengajukan naskah ke Review OMC.',
+            'at' => now()->format('d M Y H:i'),
+        ];
+
+        $publication->update(['status' => 'pending_review', 'revision_logs' => $logs]);
+        $this->pushToOmc($publication, $request->input('author_note'));
 
         return redirect()->route('hub.publications.index')
             ->with('success', 'Naskah berhasil diajukan ke Review OMC.');
@@ -207,15 +235,28 @@ class HubPublicationController extends Controller
             'hub_submission_id' => 'required|integer',
             'status' => 'required|in:approved,needs_revision,rejected',
             'reviewer_notes' => 'nullable|string|max:2000',
+            'revision_logs' => 'nullable|array',
             'reviewed_by' => 'nullable|string|max:120',
             'public_slug' => 'nullable|string|max:255',
             'public_url' => 'nullable|string|max:500',
         ]);
 
         $publication = HubPublication::findOrFail($validated['hub_submission_id']);
+        $logs = ! empty($validated['revision_logs']) ? $validated['revision_logs'] : ($publication->revision_logs ?? []);
+        if (empty($validated['revision_logs']) && ! empty($validated['reviewer_notes'])) {
+            $logs[] = [
+                'sender' => ($validated['reviewed_by'] ?? 'Admin OMC') . ' (OMC)',
+                'role' => 'reviewer',
+                'action' => $validated['status'],
+                'message' => $validated['reviewer_notes'],
+                'at' => now()->format('d M Y H:i'),
+            ];
+        }
+
         $publication->update([
             'status' => $validated['status'],
             'reviewer_notes' => $validated['reviewer_notes'] ?? null,
+            'revision_logs' => $logs,
             'reviewed_by' => $validated['reviewed_by'] ?? 'Admin OMC',
             'reviewed_at' => now(),
             'public_slug' => $validated['public_slug'] ?? $publication->public_slug,
@@ -372,7 +413,7 @@ class HubPublicationController extends Controller
         }
     }
 
-    private function pushToOmc(HubPublication $publication): void
+    private function pushToOmc(HubPublication $publication, ?string $authorNote = null): void
     {
         $publication->load('collaboratorUsers:id,full_name,email');
         $publicUrl = rtrim((string) config('yota.apps.public', 'https://siyota.or.id'), '/');
@@ -389,6 +430,7 @@ class HubPublicationController extends Controller
                     'content' => $publication->content,
                     'scientific_sections' => $publication->scientific_sections,
                     'author_name' => $publication->author_name,
+                    'author_note' => $authorNote,
                     'co_authors' => $publication->collaboratorUsers->map(fn ($u) => $u->full_name ?: $u->email)->values()->all(),
                     'source_ref' => $publication->source_title,
                     'banner_url' => $publication->banner_url,
