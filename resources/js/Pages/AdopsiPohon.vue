@@ -144,6 +144,10 @@ const printCertificate = () => window.print();
                         <span v-for="z in certificate.zones_summary" :key="z" class="px-2.5 py-0.5 rounded-full bg-[#EEF4EC] text-[#176C52] font-semibold">{{ z }}</span>
                     </div>
 
+                    <div class="rounded-xl border border-[#D5E2D2] border-l-4 border-l-[#176C52] bg-[#F7FAF6] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#455C52]">
+                        <strong class="text-[#163A35]">Catatan Perhitungan &amp; Estimasi Karbon:</strong> Nilai serapan CO₂e merupakan estimasi ilmiah berdasarkan model alometrik pantropis Chave et al. (2014) dan rasio akar-tajuk IPCC (0,24) dari data diameter, tinggi, serta densitas kayu (ketidakpastian ±18%), dan <strong>bukan merupakan kredit karbon tersertifikasi</strong>.
+                    </div>
+
                     <!-- Footer QR Verifikasi BioTag & TTD QR Direktur -->
                     <div class="grid sm:grid-cols-2 gap-4 items-end border-t border-[#DCE5E2] pt-4">
                         <div class="text-xs text-[#5A6D65] space-y-1">
