@@ -11,6 +11,7 @@ import {
     Compass,
     FolderKanban,
     Layers,
+    Mail,
     QrCode,
     ShieldCheck,
     Users,
@@ -90,6 +91,13 @@ const openReports = computed(() => props.reports.filter((r) => (r.status || 'ope
                         >
                             <FolderKanban class="h-4 w-4" />
                             <span>Folder Program</span>
+                        </Link>
+                        <Link
+                            href="/admin/email-center"
+                            class="inline-flex items-center gap-2 rounded-xl border border-lime-300/40 bg-lime-300/15 px-4 py-2.5 text-xs font-semibold text-lime-200 transition hover:bg-lime-300/25"
+                        >
+                            <Mail class="h-4 w-4" />
+                            <span>Email Center</span>
                         </Link>
                     </div>
                 </div>

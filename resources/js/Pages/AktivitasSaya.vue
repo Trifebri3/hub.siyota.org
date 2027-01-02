@@ -5,11 +5,12 @@ import UiCard from '@/Components/V7/UiCard.vue';
 import UiButton from '@/Components/V7/UiButton.vue';
 import StatusBadge from '@/Components/V7/StatusBadge.vue';
 import StateBanner from '@/Components/V7/StateBanner.vue';
-import { Award, CalendarDays, CheckCircle2, Ticket, Trophy } from 'lucide-vue-next';
+import { Award, CalendarDays, CheckCircle2, ExternalLink, Sprout, Ticket, Trophy } from 'lucide-vue-next';
 
 defineProps({
     registrations: { type: Array, default: () => [] },
     checkpointCheckins: { type: Array, default: () => [] },
+    bioTagCertificate: { type: Object, default: () => ({ total_trees: 0, total_co2e_kg: 0, items: [] }) },
 });
 </script>
 
@@ -29,6 +30,37 @@ defineProps({
                     <UiButton href="/challenge"><Trophy class="h-4 w-4" /> Challenge</UiButton>
                 </div>
             </div>
+
+            <!-- Adopsi Pohon & Piagam BioTag (di dalam Aktivitas Saya) -->
+            <UiCard class="border-[#176C52]/30 bg-gradient-to-br from-[#F4FAF6] to-white">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div class="space-y-1">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#163A35] text-[#B8DB76] text-[11px] font-bold uppercase tracking-wider">
+                            <Sprout class="w-3.5 h-3.5" /> Adopsi Pohon BioTag
+                        </span>
+                        <h2 class="text-[16px] font-bold text-[#18312B] pt-1">
+                            {{ bioTagCertificate?.total_trees ?? 0 }} Pohon Teradopsi • {{ bioTagCertificate?.total_co2e_kg ?? 0 }} kg CO₂e
+                        </h2>
+                        <p class="text-[12px] text-[#5A6D65]">
+                            Hidup: <strong>{{ bioTagCertificate?.alive_count ?? 0 }}</strong> •
+                            Mati/Sulam: <strong>{{ bioTagCertificate?.dead_count ?? 0 }}</strong> •
+                            Blm Terverifikasi: <strong>{{ bioTagCertificate?.unverified_count ?? 0 }}</strong>
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <UiButton href="/adopsi-pohon">Adopsi &amp; Kelola Pohon</UiButton>
+                        <a
+                            v-if="bioTagCertificate?.verify_url"
+                            :href="bioTagCertificate.verify_url"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] border border-[#C6D5CE] bg-white text-[12px] font-semibold text-[#18312B] hover:bg-[#F3F5F4]"
+                        >
+                            Piagam PDF &amp; Peta <ExternalLink class="w-3.5 h-3.5" />
+                        </a>
+                    </div>
+                </div>
+            </UiCard>
 
             <StateBanner
                 v-if="registrations.length === 0"

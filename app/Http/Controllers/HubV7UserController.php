@@ -110,9 +110,12 @@ class HubV7UserController extends Controller
                 ->get()
             : collect();
 
+        $bioTagCertificate = app(\App\Services\BioTagSyncClient::class)->getAdoptionsByYotaId($user->yota_id);
+
         return Inertia::render('AktivitasSaya', [
             'registrations' => $registrations,
             'checkpointCheckins' => $checkins,
+            'bioTagCertificate' => $bioTagCertificate,
         ]);
     }
 
