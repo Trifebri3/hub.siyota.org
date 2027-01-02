@@ -89,8 +89,8 @@ const printCertificate = () => window.print();
                             <img src="/logo.png" alt="YOTA Adiwidya Center" class="h-10 w-auto object-contain" />
                             <img src="/images/logo-biotag.png" alt="BioTag" class="h-9 w-auto object-contain" />
                             <div>
-                                <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[#176C52]">YOTA Adiwidya Center · BioTag</p>
-                                <h2 class="text-xl font-extrabold text-[#163A35]">Piagam Orang Tua Asuh Pohon</h2>
+                                <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[#176C52]">YOTA Adiwidya Center · Program Adopsi Pohon BioTag</p>
+                                <h2 class="text-xl font-extrabold text-[#163A35]">Piagam Apresiasi atas Kontribusi Konservasi</h2>
                             </div>
                         </div>
                         <div class="text-right text-xs">
@@ -208,6 +208,7 @@ const printCertificate = () => window.print();
                                 <th class="px-4 py-2.5">Kode Pohon</th>
                                 <th class="px-4 py-2.5">Jenis Pohon</th>
                                 <th class="px-4 py-2.5">Lokasi Blok</th>
+                                <th class="px-4 py-2.5">Perawat Lapangan</th>
                                 <th class="px-4 py-2.5">Terakhir Dicek</th>
                                 <th class="px-4 py-2.5">Status</th>
                                 <th class="px-4 py-2.5">CO₂e</th>
@@ -224,6 +225,7 @@ const printCertificate = () => window.print();
                                     <div class="text-[11px] italic text-[#5A6D65]">{{ item.scientific_name }}</div>
                                 </td>
                                 <td class="px-4 py-3 text-xs text-[#5A6D65]">{{ item.zone_name || item.zone || '-' }}</td>
+                                <td class="px-4 py-3 text-xs text-[#355148]">{{ item.field_caretaker || 'Tim Konservasi YOTA' }}</td>
                                 <td class="px-4 py-3 text-xs text-[#5A6D65] whitespace-nowrap">{{ item.last_checked_at || 'Belum dicek' }}</td>
                                 <td class="px-4 py-3">
                                     <span class="inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold" :class="statusBadge(item.status_key)">
