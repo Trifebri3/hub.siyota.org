@@ -51,7 +51,8 @@ const formattedXp = computed(() => `${new Intl.NumberFormat('id-ID').format(xpVa
 const primaryNav = [
     { label: 'Beranda', href: '/', icon: Home, match: (u) => u === '/' },
     { label: 'Jelajah', href: '/kegiatan', icon: Compass, match: (u) => u.startsWith('/kegiatan') || u.startsWith('/jelajah') },
-    { label: 'Aktivitas saya', href: '/aktivitas', icon: Ticket, match: (u) => u.startsWith('/aktivitas') || u.startsWith('/tiket-saya') || u.startsWith('/kredensial') || u.startsWith('/adopsi-pohon') || u.startsWith('/challenge') || u.startsWith('/misi') },
+    { label: 'Aktivitas saya', href: '/aktivitas', icon: Ticket, match: (u) => u.startsWith('/aktivitas') || u.startsWith('/tiket-saya') || u.startsWith('/kredensial') || u.startsWith('/challenge') || u.startsWith('/misi') },
+    { label: 'Adopsi Pohon', href: '/adopsi-pohon', icon: Sprout, match: (u) => u.startsWith('/adopsi-pohon') },
     { label: 'Ruang', href: '/komunitas', icon: MessageCircle, match: (u) => u.startsWith('/komunitas') || u.startsWith('/ruang') || u.startsWith('/ide') || u.startsWith('/pesan') || u.startsWith('/temukan') },
     { label: 'Tulis & Publikasi', href: '/publikasi-saya', icon: Sparkles, match: (u) => u.startsWith('/publikasi-saya') },
     { label: 'Siaga', href: '/siaga', icon: ShieldCheck, match: (u) => u.startsWith('/siaga') },
