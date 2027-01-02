@@ -76,6 +76,7 @@ const groups = [
             { id: 'banners', label: 'Banner & kampanye', href: '/admin/m/banners' },
             { id: 'landing', label: 'Halaman publik & CTA', href: '/admin/m/landing' },
             { id: 'partners', label: 'Mitra & usulan program', href: '/admin/m/partners' },
+            { id: 'email-center', label: 'Email Center', href: '/admin/email-center' },
         ],
     },
     {

@@ -373,6 +373,20 @@ class AdminStudioController extends Controller
         $nextStatus = $event->status === 'published' ? 'draft' : 'published';
         $event->update(['status' => $nextStatus]);
 
+        if ($nextStatus === 'published') {
+            $kind = \App\Services\HubEmailService::resolveKindFromCategory($event->category);
+            app(\App\Services\HubEmailService::class)->notifyNewContent($kind, [
+                'title' => $event->title,
+                'description' => $event->description,
+                'category' => $event->category,
+                'location' => $event->is_online ? 'Online' : ($event->location_name ?: 'Bandung / Hybrid'),
+                'starts_at' => $event->starts_at?->format('d M Y H:i'),
+                'cta_url' => rtrim((string) config('app.url', 'https://hub.siyota.or.id'), '/').'/kegiatan',
+                'actor_id' => $user->id,
+                'actor_name' => $user->full_name,
+            ]);
+        }
+
         $this->logAudit($user, "Mengubah status program {$event->title} menjadi {$nextStatus}", 'event', (string) $event->id);
 
         return back()->with('flash_success', "Status program diperbarui menjadi {$nextStatus}.");

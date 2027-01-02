@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\KeycloakBffController;
 use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\DiscoveryController;
 use App\Http\Controllers\EcosystemIntegrationController;
+use App\Http\Controllers\EmailCenterController;
 use App\Http\Controllers\HubController;
 use App\Http\Controllers\HubPublicationController;
 use App\Http\Controllers\HubV7AdminController;
@@ -101,6 +102,10 @@ Route::get('/admin/access', [AdminStudioController::class, 'access'])->name('hub
 Route::get('/admin/audit', [AdminStudioController::class, 'audit'])->name('hub.admin.audit');
 Route::get('/admin/analytics', [AdminStudioController::class, 'analytics'])->name('hub.admin.analytics');
 Route::get('/admin/integrations', [AdminStudioController::class, 'integrations'])->name('hub.admin.integrations');
+Route::get('/admin/email-center', [EmailCenterController::class, 'index'])->name('hub.admin.email-center');
+Route::post('/admin/email-center/send', [EmailCenterController::class, 'send'])->name('hub.admin.email-center.send');
+Route::post('/admin/email-center/test', [EmailCenterController::class, 'sendTest'])->name('hub.admin.email-center.test');
+Route::patch('/admin/email-center/settings', [EmailCenterController::class, 'updateSettings'])->name('hub.admin.email-center.settings');
 Route::post('/admin/programs', [AdminStudioController::class, 'storeProgram'])->name('hub.admin.programs.store');
 Route::patch('/admin/programs/{event}/status', [AdminStudioController::class, 'toggleProgramStatus'])->name('hub.admin.programs.toggle');
 Route::patch('/admin/programs/{event}/config', [AdminStudioController::class, 'saveProgramConfig'])->name('hub.admin.programs.config');

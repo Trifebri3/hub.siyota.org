@@ -96,6 +96,21 @@ class EcosystemIntegrationController extends Controller
             ]);
         }
 
+        if (in_array($validated['event_type'], ['class_created', 'course_published', 'event_published', 'program_published'], true) && ! empty($validated['title'])) {
+            $kind = match ($validated['event_type']) {
+                'class_created', 'course_published' => 'class',
+                'program_published' => 'program',
+                default => \App\Services\HubEmailService::resolveKindFromCategory($validated['category'] ?? null),
+            };
+            app(\App\Services\HubEmailService::class)->notifyNewContent($kind, [
+                'title' => $validated['title'],
+                'description' => $validated['description'] ?? null,
+                'category' => $validated['category'] ?? strtoupper($validated['source_platform']),
+                'cta_url' => $sanitizedPayload['url'] ?? (rtrim((string) config('app.url', 'https://hub.siyota.or.id'), '/').'/kegiatan'),
+                'actor_name' => 'Integrasi '.strtoupper($validated['source_platform']),
+            ]);
+        }
+
         return response()->json([
             'status' => 'processed',
             'event_id' => $syncEvent->id,
