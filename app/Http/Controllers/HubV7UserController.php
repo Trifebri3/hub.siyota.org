@@ -128,9 +128,47 @@ class HubV7UserController extends Controller
                 ->get()
             : collect();
 
+        $bioTagCertificate = app(\App\Services\BioTagSyncClient::class)->getAdoptionsByYotaId($user->yota_id);
+
         return Inertia::render('Kredensial', [
             'credentials' => $credentials,
+            'bioTagCertificate' => $bioTagCertificate,
+            'bioTagUrl' => config('yota.apps.biotag', 'https://biotag.siyota.or.id'),
         ]);
+    }
+
+    public function bioTagAdoptions(Request $request): Response
+    {
+        $user = $request->user();
+        abort_unless($user !== null, 401);
+
+        $bioTagCertificate = app(\App\Services\BioTagSyncClient::class)->getAdoptionsByYotaId($user->yota_id);
+
+        return Inertia::render('AdopsiPohon', [
+            'certificate' => $bioTagCertificate,
+            'bioTagUrl' => config('yota.apps.biotag', 'https://biotag.siyota.or.id'),
+        ]);
+    }
+
+    public function adoptBioTagTree(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user !== null, 401);
+
+        $validated = $request->validate([
+            'mode' => ['required', 'in:free,paid'],
+            'tree_code' => ['nullable', 'string', 'max:40'],
+            'organization_name' => ['nullable', 'string', 'max:160'],
+        ]);
+
+        $result = app(\App\Services\BioTagSyncClient::class)->adoptTree(
+            $user,
+            $validated['mode'],
+            $validated['tree_code'] ?? null,
+            $validated['organization_name'] ?? null,
+        );
+
+        return back()->with($result['ok'] ? 'flash_success' : 'flash_error', $result['message']);
     }
 
     public function challenges(Request $request): Response

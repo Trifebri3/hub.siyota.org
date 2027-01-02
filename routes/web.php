@@ -155,6 +155,8 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/onboarding', [HubV7UserController::class, 'saveOnboarding'])->name('hub.onboarding.save');
     Route::get('/aktivitas', [HubV7UserController::class, 'activities'])->name('hub.activities.mine');
     Route::get('/kredensial', [HubV7UserController::class, 'credentials'])->name('hub.credentials');
+    Route::get('/adopsi-pohon', [HubV7UserController::class, 'bioTagAdoptions'])->name('hub.biotag.index');
+    Route::post('/adopsi-pohon', [HubV7UserController::class, 'adoptBioTagTree'])->name('hub.biotag.adopt');
     Route::get('/challenge', [HubV7UserController::class, 'challenges'])->name('hub.challenges');
     Route::post('/challenge/{challengeId}/submit', [HubV7UserController::class, 'submitChallenge'])->name('hub.challenges.submit');
     Route::get('/ide/{slug}', [HubV7UserController::class, 'ideaRoom'])->name('hub.ideas.show');

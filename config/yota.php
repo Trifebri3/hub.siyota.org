@@ -16,5 +16,6 @@ return [
         'edu' => env('YOTA_EDU_URL', 'https://edu.siyota.or.id'),
         'os' => env('YOTA_OS_URL', 'https://os.siyota.or.id'),
         'ruma' => env('YOTA_RUMA_URL', 'https://ruma.siyota.or.id'),
+        'biotag' => rtrim((string) env('YOTA_BIOTAG_URL', 'https://biotag.siyota.or.id'), '/'),
     ],
 ];

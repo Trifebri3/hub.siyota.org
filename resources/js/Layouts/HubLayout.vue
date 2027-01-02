@@ -51,7 +51,7 @@ const formattedXp = computed(() => `${new Intl.NumberFormat('id-ID').format(xpVa
 const primaryNav = [
     { label: 'Beranda', href: '/', icon: Home, match: (u) => u === '/' },
     { label: 'Jelajah', href: '/kegiatan', icon: Compass, match: (u) => u.startsWith('/kegiatan') || u.startsWith('/jelajah') },
-    { label: 'Aktivitas saya', href: '/aktivitas', icon: Ticket, match: (u) => u.startsWith('/aktivitas') || u.startsWith('/tiket-saya') || u.startsWith('/kredensial') || u.startsWith('/challenge') || u.startsWith('/misi') },
+    { label: 'Aktivitas saya', href: '/aktivitas', icon: Ticket, match: (u) => u.startsWith('/aktivitas') || u.startsWith('/tiket-saya') || u.startsWith('/kredensial') || u.startsWith('/adopsi-pohon') || u.startsWith('/challenge') || u.startsWith('/misi') },
     { label: 'Ruang', href: '/komunitas', icon: MessageCircle, match: (u) => u.startsWith('/komunitas') || u.startsWith('/ruang') || u.startsWith('/ide') || u.startsWith('/pesan') || u.startsWith('/temukan') },
     { label: 'Tulis & Publikasi', href: '/publikasi-saya', icon: Sparkles, match: (u) => u.startsWith('/publikasi-saya') },
     { label: 'Siaga', href: '/siaga', icon: ShieldCheck, match: (u) => u.startsWith('/siaga') },
@@ -63,6 +63,7 @@ const quickLinks = [
     { label: 'Challenge & lomba', href: '/challenge', icon: Trophy },
     { label: 'Tiket & check-in', href: '/tiket-saya', icon: Ticket },
     { label: 'Piagam & bukti', href: '/kredensial', icon: Award },
+    { label: 'Adopsi pohon BioTag', href: '/adopsi-pohon', icon: Sprout },
     { label: 'Poin & reward', href: '/rewards', icon: Gift },
 ];
 
@@ -79,6 +80,7 @@ const searchableScreens = [
     { title: 'Ruang Komunitas & Forum', sub: 'Diskusi, kolaborasi, dan proyek', href: '/komunitas' },
     { title: 'Pesan & Undangan', sub: 'Percakapan dan pembaruan kolaborasi', href: '/pesan' },
     { title: 'Temukan Kawan', sub: 'Cari kolaborator berdasarkan minat', href: '/temukan' },
+    { title: 'Adopsi Pohon & Piagam BioTag', sub: 'Adopsi pohon langsung dari HUB dan pantau piagam konservasi', href: '/adopsi-pohon' },
     { title: 'Profil & Paspor Digital', sub: 'XP, level, karya, dan identitas CORE', href: '/profil' },
     { title: 'Siaga World', sub: 'Check-in harian, tas siaga, P3K, rencana rumah', href: '/siaga' },
     { title: 'Admin Studio', sub: 'Kelola banner promosi dan misi Siaga', href: '/admin/studio' },
