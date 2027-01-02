@@ -215,6 +215,7 @@ const printCertificate = () => window.print();
                             <tr>
                                 <th class="px-4 py-2.5">Tgl Adopsi</th>
                                 <th class="px-4 py-2.5">Kode Pohon</th>
+                                <th class="px-4 py-2.5">Metode BioTag</th>
                                 <th class="px-4 py-2.5">Jenis Pohon</th>
                                 <th class="px-4 py-2.5">Lokasi Blok</th>
                                 <th class="px-4 py-2.5">Perawat Lapangan</th>
@@ -229,6 +230,11 @@ const printCertificate = () => window.print();
                                     <span class="inline-flex items-center gap-1"><Calendar class="w-3.5 h-3.5 text-[#176C52]" /> {{ item.adopted_date }}</span>
                                 </td>
                                 <td class="px-4 py-3 font-mono text-xs font-bold text-[#176C52]">{{ item.tree_code }}</td>
+                                <td class="px-4 py-3 text-xs">
+                                    <span class="rounded-full bg-[#EEF4EC] px-2 py-0.5 text-[10px] font-bold text-[#176C52]">
+                                        {{ item.tagging_method_label || 'Label QR Code' }}
+                                    </span>
+                                </td>
                                 <td class="px-4 py-3">
                                     <div class="font-semibold text-[#18312B]">{{ item.tree_name }}</div>
                                     <div class="text-[11px] italic text-[#5A6D65]">{{ item.scientific_name }}</div>
