@@ -27,7 +27,7 @@ class EcosystemIntegrationController extends Controller
 
         $validated = $request->validate([
             'idempotency_key' => ['required', 'string', 'max:140'],
-            'source_platform' => ['required', 'in:os,edu,id,hub'],
+            'source_platform' => ['required', 'in:os,edu,id,hub,biotag'],
             'event_type' => ['required', 'string', 'max:80'],
             'global_user_id' => ['nullable', 'uuid'],
             'program_id' => ['nullable', 'uuid'],
@@ -99,6 +99,74 @@ class EcosystemIntegrationController extends Controller
         return response()->json([
             'status' => 'processed',
             'event_id' => $syncEvent->id,
+        ], 201);
+    }
+
+    /**
+     * Receive BioTag tree adoption & certificate sync from biotag.siyota.or.id.
+     */
+    public function receiveBioTagAdoptionSync(Request $request): JsonResponse
+    {
+        $expectedKey = (string) env('ECOSYSTEM_SYNC_KEY', 'siyota-ecosystem-sync');
+        $providedKey = (string) $request->header('X-Ecosystem-Key', '');
+        abort_unless($expectedKey !== '' && hash_equals($expectedKey, $providedKey), 401, 'Unauthorized ecosystem key.');
+
+        $validated = $request->validate([
+            'yota_id' => ['nullable', 'string', 'max:60'],
+            'email' => ['nullable', 'email', 'max:160'],
+            'adoption_reference' => ['required', 'string', 'max:100'],
+            'certificate' => ['required', 'array'],
+        ]);
+
+        $idempotencyKey = 'biotag:adoption:' . $validated['adoption_reference'];
+        $existing = EcosystemSyncEvent::where('idempotency_key', $idempotencyKey)->first();
+        if ($existing) {
+            return response()->json([
+                'status' => 'duplicate_ignored',
+                'event_id' => $existing->id,
+            ]);
+        }
+
+        $hubUser = null;
+        if (! empty($validated['yota_id'])) {
+            $hubUser = \App\Models\HubUser::where('yota_id', $validated['yota_id'])->first();
+        }
+        if (! $hubUser && ! empty($validated['email'])) {
+            $hubUser = \App\Models\HubUser::where('email', $validated['email'])->first();
+        }
+
+        $certificate = $validated['certificate'];
+        $totalTrees = (int) ($certificate['total_trees'] ?? 1);
+        $totalCo2e = (float) ($certificate['total_co2e_kg'] ?? 0);
+        $certNumber = (string) ($certificate['certificate_number'] ?? $validated['adoption_reference']);
+
+        $syncEvent = EcosystemSyncEvent::create([
+            'idempotency_key' => $idempotencyKey,
+            'source_platform' => 'biotag',
+            'event_type' => 'tree_adoption_synced',
+            'global_user_id' => $hubUser?->core_user_id,
+            'program_id' => null,
+            'payload' => $certificate,
+            'status' => 'processed',
+            'attempts' => 1,
+            'processed_at' => now(),
+        ]);
+
+        if ($hubUser && ! empty($hubUser->core_user_id)) {
+            UserJourneyItem::create([
+                'core_user_id' => $hubUser->core_user_id,
+                'source_app' => 'biotag',
+                'category' => 'BioTag',
+                'title' => "Adopsi Pohon BioTag ({$validated['adoption_reference']})",
+                'description' => "Piagam {$certNumber} diperbarui — total {$totalTrees} pohon teradopsi (estimasi serapan {$totalCo2e} kg CO2e).",
+                'occurred_at' => now(),
+            ]);
+        }
+
+        return response()->json([
+            'status' => 'processed',
+            'event_id' => $syncEvent->id,
+            'user_matched' => $hubUser !== null,
         ], 201);
     }
 

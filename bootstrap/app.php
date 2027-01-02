@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: [
             'auth/backchannel-logout',
             'api/ecosystem/sync',
+            'api/ecosystem/biotag/adoptions/sync',
         ]);
         $middleware->web(append: [
             EnsureEcosystemSessionValid::class,

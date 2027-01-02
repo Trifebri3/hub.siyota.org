@@ -28,6 +28,9 @@ Route::get('/api/public/avatar/{yotaId}', function (string $yotaId) {
     return response()->json(['avatar_url' => $url ?: null]);
 })->name('api.public.avatar');
 Route::post('/api/ecosystem/sync', [EcosystemIntegrationController::class, 'receiveSync'])->name('api.ecosystem.sync');
+Route::post('/api/ecosystem/biotag/adoptions/sync', [EcosystemIntegrationController::class, 'receiveBioTagAdoptionSync'])
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class, \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])
+    ->name('api.ecosystem.biotag.adoptions.sync');
 Route::post('/api/ecosystem/publication-status', [HubPublicationController::class, 'receiveStatus'])
     ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class, \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class])
     ->name('api.ecosystem.publication-status');
