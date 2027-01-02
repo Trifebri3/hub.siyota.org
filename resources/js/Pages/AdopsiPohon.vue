@@ -187,8 +187,8 @@ const printCertificate = () => window.print();
                 </UiCard>
             </div>
 
-            <!-- Riwayat Pohon Teradopsi -->
-            <UiCard>
+            <!-- Riwayat Pohon Teradopsi (hanya tampil di layar, tidak ikut tercetak agar Piagam tetap 1 halaman A4) -->
+            <UiCard class="print:hidden">
                 <div class="flex items-center justify-between gap-2 pb-3 border-b border-[#DCE5E2]">
                     <h3 class="text-[16px] font-bold text-[#18312B] flex items-center gap-2">
                         <Leaf class="w-4 h-4 text-[#176C52]" /> Daftar Pohon &amp; Status Terkini
