@@ -1,6 +1,6 @@
 <script setup>
 import { Head, useForm, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import HubLayout from '@/Layouts/HubLayout.vue';
 import UiCard from '@/Components/V7/UiCard.vue';
 import UiButton from '@/Components/V7/UiButton.vue';
@@ -14,6 +14,15 @@ const props = defineProps({
 const page = usePage();
 const flashSuccess = computed(() => page.props.flash?.success);
 const flashError = computed(() => page.props.flash?.error);
+
+const currentPage = ref(1);
+const perPage = 8;
+const allItems = computed(() => props.certificate?.items || []);
+const totalPages = computed(() => Math.max(1, Math.ceil(allItems.value.length / perPage)));
+const paginatedItems = computed(() => {
+    const start = (currentPage.value - 1) * perPage;
+    return allItems.value.slice(start, start + perPage);
+});
 
 const adoptForm = useForm({
     mode: 'free',
@@ -215,7 +224,7 @@ const printCertificate = () => window.print();
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-[#EEF2F0]">
-                            <tr v-for="item in certificate.items" :key="item.id || item.reference_code">
+                            <tr v-for="item in paginatedItems" :key="item.id || item.reference_code">
                                 <td class="px-4 py-3 text-xs font-medium text-[#18312B] whitespace-nowrap">
                                     <span class="inline-flex items-center gap-1"><Calendar class="w-3.5 h-3.5 text-[#176C52]" /> {{ item.adopted_date }}</span>
                                 </td>
@@ -238,6 +247,28 @@ const printCertificate = () => window.print();
                             </tr>
                         </tbody>
                     </table>
+                </div>
+
+                <div v-if="totalPages > 1" class="flex items-center justify-between pt-4 mt-3 border-t border-[#EEF2F0] text-xs">
+                    <span class="text-[#5A6D65]">Halaman {{ currentPage }} dari {{ totalPages }} ({{ allItems.length }} pohon)</span>
+                    <div class="flex items-center gap-2">
+                        <button
+                            type="button"
+                            :disabled="currentPage <= 1"
+                            @click="currentPage--"
+                            class="px-3 py-1 rounded-lg border border-[#CEDAD6] font-semibold text-[#18312B] disabled:opacity-40"
+                        >
+                            Sebelumnya
+                        </button>
+                        <button
+                            type="button"
+                            :disabled="currentPage >= totalPages"
+                            @click="currentPage++"
+                            class="px-3 py-1 rounded-lg border border-[#CEDAD6] font-semibold text-[#18312B] disabled:opacity-40"
+                        >
+                            Berikutnya
+                        </button>
+                    </div>
                 </div>
             </UiCard>
         </div>
