@@ -61,13 +61,13 @@ const printCertificate = () => window.print();
                     </p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <button
-                        type="button"
-                        @click="printCertificate"
+                    <a
+                        v-if="certificate.verify_url"
+                        :href="`${certificate.verify_url}/pdf`"
                         class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] bg-[#163A35] text-white text-[13px] font-semibold hover:bg-[#1E4E47]"
                     >
-                        <Printer class="w-4 h-4" /> Download / Cetak PDF
-                    </button>
+                        <Printer class="w-4 h-4" /> Download PDF Piagam (1 Lembar A4)
+                    </a>
                     <a
                         v-if="certificate.verify_url"
                         :href="certificate.verify_url"
